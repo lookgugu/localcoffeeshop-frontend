@@ -29,6 +29,10 @@ All 50 US states, plus Washington D.C. and Puerto Rico, are covered. Each state 
 
 All states are listed on the [states index](https://localcoffeeshop.co/pages/states/) and in the [sitemap](https://localcoffeeshop.co/sitemap.xml).
 
+## Browse by town
+
+Some towns have their own page listing their independent coffee shops, grouped by ZIP code, with national chains left out. Town pages are at `https://localcoffeeshop.co/pages/towns/{town}-{st}.html`, for example [Asheville, NC](https://localcoffeeshop.co/pages/towns/asheville-nc.html). All of them are listed on the [towns index](https://localcoffeeshop.co/pages/towns/).
+
 ## About the data
 
 Coffee shop listings are community-submitted by coffee enthusiasts and shop owners. Each listing includes the shop's name, address, and price level. The directory is maintained to help coffee lovers discover and support independent local cafes.

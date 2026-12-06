@@ -87,3 +87,9 @@
         width: 100%;
     }
 } 
+/* Town pages (scripts/town-pages.cjs) and the town links on state pages */
+.breadcrumbs { font-size: 0.9rem; margin-bottom: 0.75rem; }
+.town-answer { font-size: 1.05rem; line-height: 1.6; max-width: 70ch; }
+.town-links { margin: 1rem 0; }
+.town-links h2 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+ul.town-links { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }

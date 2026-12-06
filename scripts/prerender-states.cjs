@@ -27,9 +27,11 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { CSP_META_TAG, REFERRER_META_TAG } = require('./csp.cjs');
+const { writeTownPages, selectTowns, groupByTown } = require('./town-pages.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'public/pages/states');
+const TOWNS_OUT_DIR = path.join(ROOT, 'public/pages/towns');
 const SITE_URL = (process.env.SITE_URL || 'https://localcoffeeshop.co').replace(/\/+$/, '');
 
 const CONCURRENCY = 5;
@@ -255,11 +257,27 @@ function renderPagination(slug, page, pageCount) {
         </nav>`;
 }
 
+/** Links from a state's first page to its town pages (see town-pages.cjs). */
+function renderTownLinks(stateName, towns) {
+    if (!towns.length) return '';
+    const links = towns
+        .slice()
+        .sort((a, b) => a.town.localeCompare(b.town))
+        .map((t) => `<a href="/pages/towns/${escapeHtml(t.slug)}.html">${escapeHtml(t.town)}</a>`)
+        .join(' · ');
+    return `
+        <nav class="town-links" aria-label="Towns in ${escapeHtml(stateName)}">
+            <h2>Independent coffee shops by town</h2>
+            <p>${links}</p>
+        </nav>`;
+}
+
 /**
  * Render every page for one state, SHOPS_PER_PAGE shops each.
  * Returns [{ fileName, html }]; a state with no shops gets one noindex page.
+ * `towns` are this state's town pages, linked from the first page.
  */
-function renderStatePages(enums, { code, shops }) {
+function renderStatePages(enums, { code, shops, towns = [] }) {
     const { Price, stateName } = enums;
     const name = stateName(code);
     const slug = stateSlug(enums, code);
@@ -296,6 +314,7 @@ function renderStatePages(enums, { code, shops }) {
             ? `\n            <p>Showing ${offset + 1}–${offset + pageShops.length} of ${total}</p>`
             : '';
         const pagination = renderPagination(slug, page, pageCount);
+        const townLinks = page === 1 ? renderTownLinks(name, towns) : '';
 
         const html = `<!DOCTYPE html>
 <html lang="en">
@@ -318,7 +337,7 @@ ${renderHead({
             <p>Total Coffee Shops: <span>${total}</span></p>
             <p>Average Price Level: <span>${escapeHtml(avg)}</span></p>${showing}
             <p><a href="/html/state.html?code=${escapeHtml(code)}">Open the interactive view</a></p>
-        </div>
+        </div>${townLinks}
         ${COVERAGE_NOTICE_HTML}${pagination}
         <ul class="coffee-list">
 ${list}
@@ -494,7 +513,7 @@ async function mapWithConcurrency(items, limit, task) {
 }
 
 async function main({
-    env = process.env, fetchImpl = fetch, outDir = OUT_DIR, log = console,
+    env = process.env, fetchImpl = fetch, outDir = OUT_DIR, townsOutDir, log = console,
     sleep = realSleep, now = Date.now,
 } = {}) {
     const { apiBase, skip } = resolveApiTarget(env);
@@ -519,12 +538,25 @@ async function main({
         return { skipped: true };
     }
 
-    // Only touch the output directory once every fetch has succeeded.
+    // Only touch the output directories once every fetch has succeeded.
+    // Town pages go next to the state pages by default; a caller that moves
+    // the state pages elsewhere (tests) gets town pages only if it asks.
+    const townsDir = townsOutDir || (outDir === OUT_DIR ? TOWNS_OUT_DIR : null);
+    const townDeps = {
+        enums, escapeHtml, renderHead, priceRangeSymbol, stateSlug,
+        renderShopActionsHtml: shopActions.renderShopActionsHtml,
+        coverageNoticeHtml: COVERAGE_NOTICE_HTML, siteUrl: SITE_URL,
+    };
+    const towns = townsDir
+        ? writeTownPages(townDeps, results, townsDir)
+        : selectTowns(groupByTown(results));
+
     fs.rmSync(outDir, { recursive: true, force: true });
     fs.mkdirSync(outDir, { recursive: true });
     let fileCount = 0;
     for (const result of results) {
-        for (const { fileName, html } of renderStatePages(enums, result)) {
+        const stateTowns = towns.filter((t) => t.state === result.code);
+        for (const { fileName, html } of renderStatePages(enums, { ...result, towns: stateTowns })) {
             fs.writeFileSync(path.join(outDir, fileName), html);
             fileCount++;
         }
@@ -534,7 +566,8 @@ async function main({
     const total = results.reduce((n, r) => n + r.shops.length, 0);
     const empty = results.filter((r) => r.shops.length === 0).length;
     log.log(`✅ Prerendered ${results.length} states as ${fileCount} pages (${total} shops, ${empty} empty/noindex) -> ${path.relative(process.cwd(), outDir)}`);
-    return { skipped: false, results };
+    if (townsDir) log.log(`✅ Prerendered ${towns.length} town pages -> ${path.relative(process.cwd(), townsDir)}`);
+    return { skipped: false, results, towns };
 }
 
 module.exports = {
