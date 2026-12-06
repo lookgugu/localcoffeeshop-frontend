@@ -59,6 +59,14 @@ function sitemapUrls({ statesDir: dir = statesDir } = {}) {
             });
         }
     }
+    // Town pages, prerendered into public/pages/towns/ alongside the states.
+    const townsDir = path.join(path.dirname(dir), 'towns');
+    if (fs.existsSync(townsDir)) {
+        urls.push({ loc: '/pages/towns/', changefreq: 'weekly', priority: '0.7' });
+        for (const file of fs.readdirSync(townsDir).filter((f) => f.endsWith('.html') && f !== 'index.html').sort()) {
+            urls.push({ loc: `/pages/towns/${file}`, changefreq: 'weekly', priority: '0.6' });
+        }
+    }
     return urls;
 }
 
