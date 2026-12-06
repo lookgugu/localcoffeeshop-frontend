@@ -284,7 +284,12 @@ function renderStatePages(enums, { code, shops, towns = [] }) {
     const urlFor = (n) => `${SITE_URL}/pages/states/${pageFileName(slug, n)}`;
     const sorted = sortShops(shops);
     const total = sorted.length;
-    const avg = Price.average(sorted.map((s) => Price.fromKey(s.priceLevel))).label;
+    const prices = sorted.map((s) => Price.fromKey(s.priceLevel));
+    const priced = prices.filter((p) => p && p.numeric > 0).length;
+    // Many shops have no price level on record; say how many the average covers.
+    const avg = priced
+        ? `${Price.average(prices).label} (from the ${priced} of ${total} shops with a price on record)`
+        : 'No price levels on record';
     const pageCount = Math.max(1, Math.ceil(total / SHOPS_PER_PAGE));
 
     const pages = [];
@@ -335,7 +340,7 @@ ${renderHead({
         <h1>Coffee Shops in ${escapeHtml(name)}</h1>
         <div class="state-info">
             <p>Total Coffee Shops: <span>${total}</span></p>
-            <p>Average Price Level: <span>${escapeHtml(avg)}</span></p>${showing}
+            <p>Average price level: <span>${escapeHtml(avg)}</span></p>${showing}
             <p><a href="/html/state.html?code=${escapeHtml(code)}">Open the interactive view</a></p>
         </div>${townLinks}
         ${COVERAGE_NOTICE_HTML}${pagination}
