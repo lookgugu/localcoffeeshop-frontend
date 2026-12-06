@@ -1,8 +1,8 @@
 # Local Coffee Shops
 
-> A community-driven directory for discovering local, independent coffee shops across all 50 US states.
+> A directory for discovering local, independent coffee shops across all 50 US states, D.C. and Puerto Rico.
 
-Local Coffee Shops (https://localcoffeeshop.co) is a free directory that helps people find independent, neighborhood coffee shops and cafes across the United States. Listings are community-submitted and can be searched by name or city, and filtered by state and price level.
+Local Coffee Shops (https://localcoffeeshop.co) is a free directory that helps people find independent, neighborhood coffee shops and cafes across the United States. Listings can be searched by name or city, and filtered by state and price level.
 
 ## Core pages
 
@@ -35,4 +35,4 @@ Some towns have their own page listing their independent coffee shops, grouped b
 
 ## About the data
 
-Coffee shop listings are community-submitted by coffee enthusiasts and shop owners. Each listing includes the shop's name, address, and price level. The directory is maintained to help coffee lovers discover and support independent local cafes.
+Listings were compiled from public business listings. Since November 2026 anyone can submit a shop or suggest a correction; submissions are reviewed before anything is published. Each listing includes the shop's name and address, and a price level where one is on record (about half of listings have one). The directory is not exhaustive, and details can change, so check with a shop before visiting.

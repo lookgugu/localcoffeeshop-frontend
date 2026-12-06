@@ -275,6 +275,14 @@ describe('rate limiting (HTTP 429)', () => {
 });
 
 describe('renderStatePages', () => {
+  it('says how many shops the average price level covers', () => {
+    const mixed = [shop('A'), shop('B', 'PRICE_LEVEL_INEXPENSIVE'), shop('C', ''), shop('D', '')];
+    const [{ html }] = renderStatePages(enums, { code: 'VT', shops: mixed });
+    expect(html).toContain('Average price level: <span>Moderate (from the 2 of 4 shops with a price on record)</span>');
+    const [{ html: none }] = renderStatePages(enums, { code: 'VT', shops: [shop('A', ''), shop('B', '')] });
+    expect(none).toContain('Average price level: <span>No price levels on record</span>');
+  });
+
   it('renders a small state as one self-canonical page with no pagination', () => {
     const [page, ...rest] = renderStatePages(enums, { code: 'CA', shops: shops(3) });
 
