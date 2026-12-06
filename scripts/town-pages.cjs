@@ -44,14 +44,14 @@ const CHAINS = [
  * The 30 largest US cities by population, as "Town|ST". Left out of the
  * first batches: our listings cover only a fraction of their shops.
  */
-const BIG_CITIES = new Set([
+const BIG_CITY_NAMES = [
     'New York|NY', 'Brooklyn|NY', 'Los Angeles|CA', 'Chicago|IL', 'Houston|TX', 'Phoenix|AZ',
     'Philadelphia|PA', 'San Antonio|TX', 'San Diego|CA', 'Dallas|TX', 'Jacksonville|FL',
     'Austin|TX', 'Fort Worth|TX', 'San Jose|CA', 'Columbus|OH', 'Charlotte|NC',
     'Indianapolis|IN', 'San Francisco|CA', 'Seattle|WA', 'Denver|CO', 'Oklahoma City|OK',
     'Nashville|TN', 'Washington|DC', 'El Paso|TX', 'Las Vegas|NV', 'Boston|MA', 'Detroit|MI',
     'Portland|OR', 'Louisville|KY', 'Memphis|TN', 'Baltimore|MD',
-]);
+];
 
 const normalize = (s) => String(s || '').toLowerCase().replace(/[’'`]/g, '').replace(/\s+/g, ' ').trim();
 const CHAIN_PATTERNS = CHAINS.map((c) => ({
@@ -81,8 +81,11 @@ function townSlug(town, state) {
         .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
+/** BIG_CITY_NAMES as slugs, so spelling and case variants match too. */
+const BIG_CITIES = new Set(BIG_CITY_NAMES.map((c) => townSlug(...c.split('|'))));
+
 /**
- * Group every state's shops by town. Returns a Map of key "town|ST" ->
+ * Group every state's shops by town. Returns a Map of slug ->
  * { town, state, slug, independents: [{ shop, zip }], chains: Map<chain, count> }.
  * The town's display spelling is its most common one.
  */
@@ -92,7 +95,8 @@ function groupByTown(results) {
         for (const shop of shops) {
             const place = parseTown(shop.formattedAddress);
             if (!place || place.state !== code) continue;
-            const key = `${normalize(place.town)}|${place.state}`;
+            // Keyed by slug: spellings that share a URL ("St. Louis", "ST LOUIS") are one town.
+            const key = townSlug(place.town, place.state);
             let t = towns.get(key);
             if (!t) {
                 t = { spellings: new Map(), state: place.state, independents: [], chains: new Map() };
@@ -115,7 +119,7 @@ function groupByTown(results) {
 /** The towns that get a page, most independent shops first. */
 function selectTowns(towns, { min = MIN_INDEPENDENT, limit = TOWN_BATCH_SIZE } = {}) {
     return [...towns.values()]
-        .filter((t) => t.independents.length >= min && !BIG_CITIES.has(`${t.town}|${t.state}`))
+        .filter((t) => t.independents.length >= min && !BIG_CITIES.has(t.slug))
         .sort((a, b) => b.independents.length - a.independents.length
             || a.state.localeCompare(b.state) || a.town.localeCompare(b.town))
         .slice(0, limit);
@@ -369,6 +373,7 @@ module.exports = {
     MIN_INDEPENDENT,
     TOWN_BATCH_SIZE,
     CHAINS,
+    BIG_CITY_NAMES,
     BIG_CITIES,
     chainOf,
     parseTown,

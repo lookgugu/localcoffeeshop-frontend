@@ -103,6 +103,16 @@ describe('selectTowns', () => {
     expect(picked).toEqual([]);
   });
 
+  it('treats spelling and case variants as one town, including for the big-city check', () => {
+    const picked = selectTowns(groupByTown([
+      { code: 'MO', shops: [...many(5, 'St. Louis', 'MO', '63101'), ...many(4, 'St Louis', 'MO', '63102', 'Bar')] },
+      { code: 'MA', shops: many(9, 'BOSTON', 'MA', '02110') },
+    ]));
+    expect(picked.map((t) => t.slug)).toEqual(['st-louis-mo']);
+    expect(picked[0].independents).toHaveLength(9);
+    expect(picked[0].town).toBe('St. Louis');
+  });
+
   it('caps the batch', () => {
     expect(selectTowns(groupByTown(results), { limit: 1 })).toHaveLength(1);
   });

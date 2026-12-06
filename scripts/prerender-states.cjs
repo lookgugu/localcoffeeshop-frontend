@@ -27,7 +27,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { CSP_META_TAG, REFERRER_META_TAG } = require('./csp.cjs');
-const { writeTownPages } = require('./town-pages.cjs');
+const { writeTownPages, selectTowns, groupByTown } = require('./town-pages.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'public/pages/states');
@@ -513,7 +513,7 @@ async function mapWithConcurrency(items, limit, task) {
 }
 
 async function main({
-    env = process.env, fetchImpl = fetch, outDir = OUT_DIR, townsOutDir = TOWNS_OUT_DIR, log = console,
+    env = process.env, fetchImpl = fetch, outDir = OUT_DIR, townsOutDir, log = console,
     sleep = realSleep, now = Date.now,
 } = {}) {
     const { apiBase, skip } = resolveApiTarget(env);
@@ -539,11 +539,17 @@ async function main({
     }
 
     // Only touch the output directories once every fetch has succeeded.
-    const towns = writeTownPages({
+    // Town pages go next to the state pages by default; a caller that moves
+    // the state pages elsewhere (tests) gets town pages only if it asks.
+    const townsDir = townsOutDir || (outDir === OUT_DIR ? TOWNS_OUT_DIR : null);
+    const townDeps = {
         enums, escapeHtml, renderHead, priceRangeSymbol, stateSlug,
         renderShopActionsHtml: shopActions.renderShopActionsHtml,
         coverageNoticeHtml: COVERAGE_NOTICE_HTML, siteUrl: SITE_URL,
-    }, results, townsOutDir);
+    };
+    const towns = townsDir
+        ? writeTownPages(townDeps, results, townsDir)
+        : selectTowns(groupByTown(results));
 
     fs.rmSync(outDir, { recursive: true, force: true });
     fs.mkdirSync(outDir, { recursive: true });
@@ -560,7 +566,7 @@ async function main({
     const total = results.reduce((n, r) => n + r.shops.length, 0);
     const empty = results.filter((r) => r.shops.length === 0).length;
     log.log(`✅ Prerendered ${results.length} states as ${fileCount} pages (${total} shops, ${empty} empty/noindex) -> ${path.relative(process.cwd(), outDir)}`);
-    log.log(`✅ Prerendered ${towns.length} town pages -> ${path.relative(process.cwd(), townsOutDir)}`);
+    if (townsDir) log.log(`✅ Prerendered ${towns.length} town pages -> ${path.relative(process.cwd(), townsDir)}`);
     return { skipped: false, results, towns };
 }
 
