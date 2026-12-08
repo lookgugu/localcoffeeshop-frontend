@@ -27,7 +27,7 @@
  */
 const fs = require('fs');
 const path = require('path');
-const { loadEnums, escapeHtml, resolveApiTarget, fetchEnvelope } = require('./prerender-states.cjs');
+const { loadEnums, escapeHtml, resolveApiTarget, fetchEnvelope, stateSlug } = require('./prerender-states.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -45,14 +45,18 @@ function validStates(data) {
         .sort((a, b) => a.state_code.localeCompare(b.state_code));
 }
 
-/** The markup createStateGrid() in frontend.js builds for each card. */
+/**
+ * The markup createStateGrid() in frontend.js builds for each card. Cards
+ * link to the static state page (crawlable, and the canonical URL of the
+ * interactive view), which links on to the interactive view.
+ */
 function renderStateGrid(enums, states) {
     return states.map((s) => {
         const code = escapeHtml(s.state_code);
         const name = escapeHtml(enums.stateName(s.state_code));
         const price = escapeHtml(enums.Price.averageFromNumeric(s.avg_price_level).label);
         return `<div class="state-card" id="state-card-${code}" role="gridcell">`
-            + `<a href="/html/state.html?code=${code}" aria-label="${name}: ${s.shop_count} coffee shops">`
+            + `<a href="/pages/states/${escapeHtml(stateSlug(enums, s.state_code))}.html" aria-label="${name}: ${s.shop_count} coffee shops">`
             + `<h2>${name}</h2><p>${s.shop_count} coffee shops</p><p>Avg. price: ${price}</p></a></div>`;
     }).join('');
 }
