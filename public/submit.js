@@ -9,8 +9,17 @@ if (!window.ApiClient) {
 const { stateName } = window.CoffeeShopEnums;
 const api = window.ApiClient;
 
-let allCoffeeShops = [];
 let states = new Set();
+
+// Shops from the latest search, keyed by id, so a click can fill the update
+// form from the API's own record (including its numeric id).
+const searchResultsById = new Map();
+let searchSeq = 0;
+let searchController = null;
+let searchTimer = null;
+const SEARCH_DEBOUNCE_MS = 300;
+const SEARCH_LIMIT = 20;
+const MIN_SEARCH_LENGTH = 2;
 
 /**
  * Generate a fresh UUID-style idempotency key for a write request.
@@ -71,13 +80,55 @@ function showFormMessage(shownId, hiddenId, text) {
     shown.style.display = 'block';
 }
 
-function getStateFromFilename(filename) {
-    const match = filename.match(/state_([a-z]{2})\.json$/);
-    return match ? match[1].toUpperCase() : null;
+/**
+ * The API's search accepts letters, digits, spaces and - ' . , & only
+ * (anything else is a 400). Fold accents ("Café" -> "Cafe") and turn other
+ * characters into spaces so a visitor's natural spelling still searches.
+ */
+function normalizeSearchTerm(raw) {
+    return String(raw || '')
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9\s\-'.,&]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 100);
 }
 
-// Function to load all coffee shops from API
-async function loadAllCoffeeShops() {
+/**
+ * Split an API address ("12 Main St, Suite 4, Austin, TX 78701, USA") into
+ * street, city, state and ZIP. Returns null when the address doesn't end in
+ * the usual "City, ST 12345" shape.
+ */
+function parseAddress(formattedAddress) {
+    const text = String(formattedAddress || '');
+    const re = /,\s*([^,]+?),\s*([A-Z]{2})\s+(\d{5})(?:-\d{4})?\s*(?:,|$)/g;
+    let match = null;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+        match = m;
+        re.lastIndex = m.index + 1;
+    }
+    if (!match) return null;
+    return {
+        street: text.slice(0, match.index).trim(),
+        city: match[1].trim(),
+        state: match[2],
+        zip: match[3],
+    };
+}
+
+function isValidShopId(id) {
+    return /^\d+$/.test(String(id || ''));
+}
+
+function setUpdateSubmitEnabled(enabled) {
+    const button = document.querySelector('#update-form button[type="submit"]');
+    if (button) button.disabled = !enabled;
+}
+
+// Fill the state dropdowns from the API
+async function loadStates() {
     try {
         // Fetch states from API
         const statesData = await api.get('/states');
@@ -93,7 +144,7 @@ async function loadAllCoffeeShops() {
         }
 
         // Populate state dropdowns
-        const stateDropdowns = document.querySelectorAll('#shop-state, #update-state');
+        const stateDropdowns = document.querySelectorAll('#shop-state, #update-state, #search-state');
         stateDropdowns.forEach(dropdown => {
             Array.from(states).sort().forEach(stateCode => {
                 const option = document.createElement('option');
@@ -137,8 +188,12 @@ function resetForm(formId) {
 
     if (formId === 'update-form') {
         form.style.display = 'none';
+        // form.reset() leaves hidden inputs alone, so clear the id explicitly.
+        document.getElementById('shop-id').value = '';
+        setUpdateSubmitEnabled(false);
         document.getElementById('search-results').textContent = '';
         document.getElementById('search-shop').value = '';
+        searchResultsById.clear();
     }
 }
 
@@ -160,74 +215,118 @@ function createSearchItem(shop) {
     return div;
 }
 
-// Function to search for coffee shops
-function searchCoffeeShops() {
-    const searchTerm = document.getElementById('search-shop').value.toLowerCase();
+function showSearchMessage(text) {
     const searchResults = document.getElementById('search-results');
-
-    if (!searchTerm) {
-        searchResults.textContent = '';
-        return;
-    }
-
-    const filteredShops = allCoffeeShops.filter(shop =>
-        shop.displayName.text.toLowerCase().includes(searchTerm)
-    );
-
-    // Clear existing results
     searchResults.textContent = '';
+    const div = document.createElement('div');
+    div.className = 'search-item search-message';
+    div.textContent = text;
+    searchResults.appendChild(div);
+}
 
-    if (filteredShops.length === 0) {
-        const noResults = document.createElement('div');
-        noResults.className = 'search-item';
-        noResults.textContent = 'No coffee shops found';
-        searchResults.appendChild(noResults);
+function renderSearchResults(shops, total) {
+    const searchResults = document.getElementById('search-results');
+    searchResults.textContent = '';
+    searchResultsById.clear();
+
+    if (shops.length === 0) {
+        showSearchMessage('No coffee shops found');
         return;
     }
 
-    filteredShops.forEach(shop => {
+    shops.forEach(shop => {
+        searchResultsById.set(String(shop.id), shop);
         const item = createSearchItem(shop);
-        item.addEventListener('click', () => {
-            const shopId = item.getAttribute('data-id');
-            const state = item.getAttribute('data-state');
-            const shopName = item.querySelector('h3').textContent;
-            const shopAddress = item.querySelector('p').textContent;
-
-            // Find the shop in allCoffeeShops
-            const foundShop = allCoffeeShops.find(s => s.displayName.text === shopName);
-
-            if (foundShop) {
-                populateUpdateForm(foundShop);
-            } else {
-                // If shop not found in allCoffeeShops, create a basic object
-                const newShop = {
-                    id: shopId,
-                    displayName: { text: shopName },
-                    formattedAddress: shopAddress,
-                    state: state
-                };
-                populateUpdateForm(newShop);
+        item.setAttribute('role', 'button');
+        item.setAttribute('tabindex', '0');
+        const pick = () => {
+            const found = searchResultsById.get(item.getAttribute('data-id'));
+            if (found) populateUpdateForm(found);
+        };
+        item.addEventListener('click', pick);
+        item.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                pick();
             }
         });
         searchResults.appendChild(item);
     });
+
+    if (total > shops.length) {
+        const more = document.createElement('div');
+        more.className = 'search-item search-message';
+        more.textContent = `Showing ${shops.length} of ${total} matches. Add more of the name or pick a state to narrow it down.`;
+        searchResults.appendChild(more);
+    }
+}
+
+// Search the API for shops to update (on demand, not preloaded).
+async function runShopSearch() {
+    const term = normalizeSearchTerm(document.getElementById('search-shop').value);
+    const stateSelect = document.getElementById('search-state');
+    const state = stateSelect ? stateSelect.value : '';
+    const seq = ++searchSeq;
+
+    if (searchController) searchController.abort();
+    searchController = null;
+
+    if (term.length < MIN_SEARCH_LENGTH) {
+        document.getElementById('search-results').textContent = '';
+        searchResultsById.clear();
+        return;
+    }
+
+    const controller = new AbortController();
+    searchController = controller;
+    try {
+        const { data, metadata } = await api.get('/search', {
+            query: { q: term, state, limit: SEARCH_LIMIT },
+            signal: controller.signal,
+            withMeta: true,
+        });
+        if (seq !== searchSeq) return; // a newer search has started
+        const shops = (Array.isArray(data) ? data : []).filter(shop => shop && isValidShopId(shop.id));
+        const total = metadata && metadata.pagination && Number(metadata.pagination.total);
+        renderSearchResults(shops, Number.isFinite(total) ? total : shops.length);
+    } catch (error) {
+        if (seq !== searchSeq) return;
+        if (error instanceof api.errors.ApiAbortedError) return;
+        console.error('Error searching coffee shops:', error);
+        searchResultsById.clear();
+        const tooMany = error instanceof api.errors.ApiHttpError && error.status === 429;
+        showSearchMessage(tooMany
+            ? 'Too many searches from your connection. Please wait a minute and try again.'
+            : "Search isn't available right now. Please try again in a moment.");
+    } finally {
+        if (searchController === controller) searchController = null;
+    }
+}
+
+function searchCoffeeShops() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(runShopSearch, SEARCH_DEBOUNCE_MS);
 }
 
 // Function to populate the update form
 function populateUpdateForm(shop) {
-    document.getElementById('shop-id').value = shop.id || '';
+    document.getElementById('shop-id').value = isValidShopId(shop.id) ? String(shop.id) : '';
     document.getElementById('update-name').value = shop.displayName.text;
-    document.getElementById('update-state').value = shop.state;
+    document.getElementById('update-state').value = shop.state || '';
 
-    // Parse address to get city and street
-    const addressParts = shop.formattedAddress.split(',');
-    if (addressParts.length >= 2) {
-        const cityStateZip = addressParts[addressParts.length - 2].trim().split(' ');
-        const zipCode = cityStateZip[cityStateZip.length - 1];
+    // Reset fields a previous selection may have filled
+    ['update-city', 'update-zip', 'update-address', 'update-phone', 'update-website', 'update-description']
+        .forEach(fieldId => { document.getElementById(fieldId).value = ''; });
+    document.querySelectorAll('input[name="update-price-level"]').forEach(radio => { radio.checked = false; });
 
-        document.getElementById('update-city').value = cityStateZip.slice(0, -1).join(' ');
-        document.getElementById('update-zip').value = zipCode;
-        document.getElementById('update-address').value = addressParts[0].trim();
+    const parts = parseAddress(shop.formattedAddress);
+    if (parts) {
+        document.getElementById('update-address').value = parts.street;
+        document.getElementById('update-city').value = parts.city;
+        document.getElementById('update-zip').value = parts.zip;
+        if (!shop.state) document.getElementById('update-state').value = parts.state;
+    } else {
+        document.getElementById('update-address').value = shop.formattedAddress || '';
     }
 
     // Set other fields if available
@@ -250,7 +349,8 @@ function populateUpdateForm(shop) {
         document.getElementById('update-description').value = shop.description;
     }
 
-    // Show the form
+    // Show the form; it can only be sent for a real listing id
+    setUpdateSubmitEnabled(isValidShopId(shop.id));
     document.getElementById('update-form').style.display = 'block';
 }
 
@@ -323,6 +423,11 @@ async function handleUpdateSubmit(event) {
     event.preventDefault();
 
     const id = document.getElementById('shop-id').value;
+    if (!isValidShopId(id)) {
+        showFormMessage('update-error', 'update-success',
+            'Search for the coffee shop and pick it from the results first.');
+        return;
+    }
     const name = document.getElementById('update-name').value;
     const state = document.getElementById('update-state').value;
     const city = document.getElementById('update-city').value;
@@ -346,7 +451,7 @@ async function handleUpdateSubmit(event) {
 
     // Create updated coffee shop object
     const updatedShop = {
-        id: id,
+        id: Number(id),
         displayName: { text: name },
         formattedAddress: formattedAddress,
         state: state,
@@ -382,8 +487,8 @@ async function handleUpdateSubmit(event) {
 
 // Initialize the page
 document.addEventListener('DOMContentLoaded', () => {
-    // Load all coffee shops
-    loadAllCoffeeShops();
+    // Fill the state dropdowns
+    loadStates();
 
     // Add tab switching functionality
     document.querySelectorAll('.tab').forEach(tab => {
@@ -394,6 +499,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Add search functionality
     document.getElementById('search-shop').addEventListener('input', searchCoffeeShops);
+    const searchState = document.getElementById('search-state');
+    if (searchState) searchState.addEventListener('change', searchCoffeeShops);
+    setUpdateSubmitEnabled(false);
 
     // Add form submission handlers
     document.getElementById('add-form').addEventListener('submit', handleAddSubmit);

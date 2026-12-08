@@ -122,6 +122,25 @@
     color: #666;
 }
 
+.search-item:focus-visible {
+    outline: 2px solid #6f4e37;
+    outline-offset: 2px;
+}
+
+.search-item.search-message {
+    cursor: default;
+    color: #666;
+}
+
+.search-item.search-message:hover {
+    background: #f9f9f9;
+}
+
+.submit-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 .success-message {
     background-color: #dff0d8;
     color: #3c763d;
