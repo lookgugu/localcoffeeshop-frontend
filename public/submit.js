@@ -122,6 +122,14 @@ function isValidShopId(id) {
     return /^\d+$/.test(String(id || ''));
 }
 
+/** Drop any queued or in-flight search, so its results never land later. */
+function cancelPendingSearch() {
+    clearTimeout(searchTimer);
+    searchSeq++;
+    if (searchController) searchController.abort();
+    searchController = null;
+}
+
 function setUpdateSubmitEnabled(enabled) {
     const button = document.querySelector('#update-form button[type="submit"]');
     if (button) button.disabled = !enabled;
@@ -191,6 +199,7 @@ function resetForm(formId) {
         // form.reset() leaves hidden inputs alone, so clear the id explicitly.
         document.getElementById('shop-id').value = '';
         setUpdateSubmitEnabled(false);
+        cancelPendingSearch();
         document.getElementById('search-results').textContent = '';
         document.getElementById('search-shop').value = '';
         searchResultsById.clear();

@@ -173,6 +173,32 @@ describe('submit page — update tab search', () => {
     expect(calls).toBe(0);
   });
 
+  it('drops an in-flight search when the form is reset', async () => {
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    server.use(
+      http.get('*/api/v1/search', async () => {
+        await gate;
+        return HttpResponse.json({ success: true, data: SHOPS, metadata: { pagination: { total: 2 } } });
+      })
+    );
+    type('Blue Bottle');
+    await new Promise((r) => setTimeout(r, 400)); // past the debounce: request in flight
+    document.querySelector('.tab[data-tab="add"]').click();
+    release();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(resultItems()).toHaveLength(0);
+    expect(document.getElementById('search-results').textContent).toBe('');
+  });
+
+  it('drops a queued (debounced) search when the form is reset', async () => {
+    type('Blue Bottle');
+    document.querySelector('.tab[data-tab="add"]').click();
+    await new Promise((r) => setTimeout(r, 450));
+    expect(searches).toHaveLength(0);
+    expect(resultItems()).toHaveLength(0);
+  });
+
   it('says so when nothing matches', async () => {
     server.use(
       http.get('*/api/v1/search', () =>
