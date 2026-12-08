@@ -425,6 +425,19 @@ store.subscribe('error', showOrHideError);
 let currentStateCode = null;
 
 /**
+ * Message for a failed shop load. A 429 means the API's per-IP limit, often
+ * hit by many people sharing one network (#24), so say that rather than
+ * suggesting the site is broken.
+ */
+function loadErrorMessage(err, fallback) {
+    const { ApiHttpError } = api.errors || {};
+    if (ApiHttpError && err instanceof ApiHttpError && err.status === 429) {
+        return 'Too many requests are reaching the directory from your network right now. Please wait a minute, then try again.';
+    }
+    return fallback;
+}
+
+/**
  * Fetch one page of a state's shops. Returns the shops and normalised
  * pagination. When the API omits pagination metadata, the page is treated
  * as the whole list.
@@ -484,7 +497,7 @@ async function loadStateShops(stateCode) {
         store.set('shops', shops);
     } catch (err) {
         console.error('Error loading coffee shops:', err);
-        store.set('error', 'Error loading coffee shops. Please try again later.');
+        store.set('error', loadErrorMessage(err, 'Error loading coffee shops. Please try again later.'));
     } finally {
         store.set('loading', false);
     }
@@ -527,7 +540,7 @@ async function loadMoreShops() {
         }
     } catch (err) {
         console.error('Error loading more coffee shops:', err);
-        store.set('loadMoreError', 'Could not load more coffee shops. Please try again.');
+        store.set('loadMoreError', loadErrorMessage(err, 'Could not load more coffee shops. Please try again.'));
     } finally {
         store.set('loadingMore', false);
     }
