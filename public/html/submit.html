@@ -141,12 +141,21 @@
                 <div class="success-message" id="update-success">Thanks! Your changes have been submitted for review. The listing won't change unless a moderator approves them.</div>
                 <div class="error-message" id="update-error"></div>
 
-                <div class="form-group">
-                    <label for="search-shop">Search for a coffee shop to update</label>
-                    <input type="text" id="search-shop" placeholder="Enter coffee shop name...">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="search-shop">Search for a coffee shop to update</label>
+                        <input type="search" id="search-shop" placeholder="Enter coffee shop name..." autocomplete="off">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="search-state">State (optional)</label>
+                        <select id="search-state">
+                            <option value="">All states</option>
+                        </select>
+                    </div>
                 </div>
 
-                <div class="search-results" id="search-results">
+                <div class="search-results" id="search-results" aria-live="polite">
                     <!-- Search results will be populated here -->
                 </div>
 

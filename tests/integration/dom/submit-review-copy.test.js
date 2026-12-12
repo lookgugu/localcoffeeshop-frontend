@@ -120,7 +120,7 @@ describe('submit page — pending-moderation success copy', () => {
       })
     );
 
-    document.getElementById('shop-id').value = 'shop-123';
+    document.getElementById('shop-id').value = '123'; // real listing ids are numeric
     document.getElementById('update-name').value = 'Test Beans';
     document.getElementById('update-form').style.display = 'block';
 
