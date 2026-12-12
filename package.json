@@ -5,7 +5,7 @@
   "main": "public/frontend.js",
   "type": "module",
   "scripts": {
-    "dev": "npm run build:config && npm run build:js && npm run build:vendor && npm run build:css && npm run build:roasters && http-server public -p 8080 -c-1",
+    "dev": "npm run build:config && npm run build:js && npm run build:vendor && npm run build:css && npm run build:roasters && npm run build:states && http-server public -p 8080 -c-1",
     "build": "npm run build:config && npm run build:js && npm run build:vendor && npm run build:css && npm run build:html && npm run build:states && npm run build:roasters && npm run build:sitemap && npm run build:home",
     "build:config": "node scripts/inject-config.cjs",
     "build:sitemap": "node scripts/generate-sitemap.cjs",

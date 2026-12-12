@@ -365,6 +365,19 @@
     // DOM MANIPULATION
     // ============================================================================
 
+    /**
+     * Slug of a state's prerendered static page, e.g. 'NY' -> 'new-york'.
+     * Same as stateSlug() in scripts/prerender-states.cjs and
+     * public/html/state.js; the grid links there so the homepage passes
+     * crawlers to the canonical state pages (#26).
+     */
+    function stateSlug(stateCode) {
+        return stateName(stateCode)
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+    }
+
     function createStateGrid() {
         if (!dom.stateGrid) return;
 
@@ -379,7 +392,7 @@
             stateCard.setAttribute('role', 'gridcell');
 
             const link = document.createElement('a');
-            link.href = `/html/state.html?code=${stateInfo.code}`;
+            link.href = `/pages/states/${stateSlug(stateInfo.code)}.html`;
             link.setAttribute('aria-label', `${stateName(stateInfo.code)}: ${stateInfo.shopCount} coffee shops`);
 
             const h2 = document.createElement('h2');

@@ -53,6 +53,9 @@ function servedByDeploy(urlPath) {
   const statePage = clean.match(/^\/pages\/states\/([a-z0-9-]+?)(?:-(\d+))?\.html$/);
   if (statePage && STATE_SLUGS.has(statePage[1])) return true;
 
+  // build:states also writes the town pages hub (scripts/town-pages.cjs)
+  if (clean === '/pages/towns/' || clean === '/pages/towns') return true;
+
   return false;
 }
 
@@ -130,7 +133,7 @@ describe('internal links', () => {
   it('checks URLs that JS assigns to href/src, including template literals', () => {
     const frontend = join(PUBLIC, 'frontend.js');
     expect(internalRefs(frontend, '/frontend.js'))
-      .toEqual(expect.arrayContaining([{ ref: '/html/state.html?code=', path: '/html/state.html' }]));
+      .toEqual(expect.arrayContaining([{ ref: '/pages/states/', path: '/pages/states/' }]));
   });
 
   it('resolve to files the deployed site serves', () => {

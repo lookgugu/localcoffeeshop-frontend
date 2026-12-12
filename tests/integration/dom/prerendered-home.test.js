@@ -26,6 +26,7 @@ import shopActions from '../../../public/shop-actions.js';
 
 const require = createRequire(import.meta.url);
 const home = require('../../../scripts/optimize-home.cjs');
+const { stateSlug } = require('../../../scripts/prerender-states.cjs');
 
 const ROOT = resolve(__dirname, '../../..');
 const SOURCE = readFileSync(join(ROOT, 'public/html/index.html'), 'utf8');
@@ -58,9 +59,19 @@ describe('scripts/optimize-home.cjs', () => {
     const cards = [...doc.querySelectorAll('#stateGrid .state-card')];
     expect(cards.map((c) => c.id)).toEqual(sortedCodes.map((c) => `state-card-${c}`));
     expect(doc.querySelector('#stateGrid .loading-indicator')).toBeNull();
-    expect(cards[0].querySelector('a').getAttribute('href')).toBe(`/html/state.html?code=${sortedCodes[0]}`);
+    // Each card links to the static (crawlable, canonical) state page (#26).
+    expect(cards.map((c) => c.querySelector('a').getAttribute('href')))
+      .toEqual(sortedCodes.map((c) => `/pages/states/${stateSlug(enums, c)}.html`));
     const options = [...doc.querySelectorAll('#stateFilter option')].map((o) => o.value);
     expect(options).toEqual(['', ...sortedCodes]);
+  });
+
+  it('serves crawlers a plain-HTML nav to the state, town and site pages (#26)', async () => {
+    const doc = new DOMParser().parseFromString(await build(), 'text/html');
+    const navLinks = [...doc.querySelectorAll('nav.navbar a')].map((a) => a.getAttribute('href'));
+    expect(navLinks).toEqual(expect.arrayContaining([
+      '/pages/states/', '/pages/towns/', '/roasters/', '/about.html', '/submit.html', '/pages/contact.html',
+    ]));
   });
 
   it('inlines the stylesheet and config.js, and leaves the analytics scripts external and parser-blocking', async () => {

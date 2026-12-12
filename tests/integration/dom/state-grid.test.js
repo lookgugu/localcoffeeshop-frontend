@@ -68,7 +68,7 @@ function createStateGrid(states) {
     stateCard.setAttribute('role', 'gridcell');
 
     const link = document.createElement('a');
-    link.href = `/html/state.html?code=${stateInfo.state}`;
+    link.href = `/pages/states/${getStateName(stateInfo.state).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}.html`;
     link.setAttribute('aria-label', `${getStateName(stateInfo.state)}: ${stateInfo.shop_count} coffee shops`);
 
     const h2 = document.createElement('h2');
@@ -184,7 +184,7 @@ describe('State Grid DOM Tests', () => {
       const stateGrid = document.getElementById('stateGrid');
       const firstLink = stateGrid.querySelector('a');
 
-      expect(firstLink.href).toContain('/html/state.html?code=CA');
+      expect(firstLink.href).toContain('/pages/states/california.html');
     });
 
     it('should handle clicking state card', () => {
