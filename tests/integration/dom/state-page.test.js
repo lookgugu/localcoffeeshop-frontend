@@ -98,6 +98,30 @@ describe('state.js — invalid API response shape', () => {
     errSpy.mockRestore();
   });
 
+  it('explains a rate limit (429) instead of a generic error (#24)', async () => {
+    server.use(
+      http.get('*/api/v1/config', () => HttpResponse.json({ success: true, data: { frontendUrl: 'http://localhost' } })),
+      http.get('*/api/v1/states/CA', () => HttpResponse.json(
+        { success: false, error: { message: 'Too many requests, please try again later.' } },
+        { status: 429 }
+      ))
+    );
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    vi.resetModules();
+    await import('../../../public/html/state.js');
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+
+    const coffeeList = document.getElementById('coffeeList');
+    const start = Date.now();
+    while (!/Too many requests/.test(coffeeList.textContent) && Date.now() - start < 5000) {
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    expect(coffeeList.textContent).toMatch(/Too many requests are reaching the directory from your network/);
+    expect(coffeeList.textContent).not.toMatch(/Please try again later\.$/);
+    errSpy.mockRestore();
+  });
+
   it('boots immediately when the dynamic state bundle loads after DOMContentLoaded', async () => {
     Object.defineProperty(document, 'readyState', {
       configurable: true,
