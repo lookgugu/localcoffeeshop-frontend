@@ -19,7 +19,7 @@
     // Must match the installed maplibre-gl; scripts/copy-vendor.cjs fails the
     // build if it doesn't. A versioned path means a service worker never
     // serves a stale copy of the library after an upgrade.
-    const MAPLIBRE_VERSION = '5.24.0';
+    const MAPLIBRE_VERSION = '5.24.2';
     const VENDOR = `/vendor/maplibre-gl@${MAPLIBRE_VERSION}`;
     const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
     const BRAND = '#6f4e37';
