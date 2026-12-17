@@ -17,6 +17,10 @@ describe('state page indexing', () => {
     expect(html).not.toContain('content="index, follow"');
   });
 
+  it('has no rel="canonical", which would conflict with noindex', () => {
+    expect(read('state.html')).not.toContain('rel="canonical"');
+  });
+
   it('links the 404 page to static state pages, not the interactive view', () => {
     const html = read('404.html');
     expect(html).not.toContain('/html/state.html?code=');

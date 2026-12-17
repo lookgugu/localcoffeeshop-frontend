@@ -42,7 +42,7 @@ function sitemapUrls({ statesDir: dir = statesDir } = {}) {
 
     // One entry per state page. Files are prerendered into public/pages/states/
     // by scripts/prerender-states.cjs; pages marked noindex (states with fewer
-    // than 3 listings) are left out so the sitemap only lists pages we want indexed.
+    // than MIN_INDEXABLE_SHOPS listings) are left out so the sitemap only lists pages we want indexed.
     if (fs.existsSync(dir)) {
         const stateFiles = fs
             .readdirSync(dir)

@@ -32,7 +32,7 @@ function mountDom() {
     ['meta', 'metaDescription'],
     ['meta', 'metaOgTitle'],
     ['meta', 'metaOgDescription'],
-    ['link', 'canonicalUrl'],
+    ['meta', 'ogUrl'],
   ]) {
     const el = document.createElement(tag);
     el.id = id;
@@ -189,7 +189,7 @@ describe('state.js — invalid API response shape', () => {
 
   // Same slug function the build uses to name the files; the two must agree
   it.each(['CA', 'NY', 'DC', 'PR', 'NC'])(
-    'points canonical link and JSON-LD for %s at the prerendered static page',
+    'points og:url and JSON-LD for %s at the prerendered static page',
     async (code) => {
       Object.defineProperty(document, 'readyState', { configurable: true, value: 'complete' });
       Object.defineProperty(window, 'location', {
@@ -206,7 +206,7 @@ describe('state.js — invalid API response shape', () => {
       await new Promise((r) => setTimeout(r, 100));
 
       const staticPage = `http://localhost/pages/states/${stateSlug(enums, code)}.html`;
-      expect(document.getElementById('canonicalUrl').getAttribute('href')).toBe(staticPage);
+      expect(document.getElementById('ogUrl').getAttribute('content')).toBe(staticPage);
       const jsonLd = JSON.parse(document.getElementById('stateJsonLd').textContent);
       expect(jsonLd['@graph'][1]['@id']).toBe(staticPage);
     }

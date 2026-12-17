@@ -130,10 +130,6 @@ function updateMetaTags(stateName, stateCode) {
     const metaDesc = document.getElementById('metaDescription');
     if (metaDesc) metaDesc.setAttribute('content', description);
 
-    // Update canonical URL
-    const canonical = document.getElementById('canonicalUrl');
-    if (canonical) canonical.setAttribute('href', url);
-
     // Update Open Graph tags
     const ogUrl = document.getElementById('ogUrl');
     if (ogUrl) ogUrl.setAttribute('content', url);
