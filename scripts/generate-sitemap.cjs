@@ -41,8 +41,8 @@ function sitemapUrls({ statesDir: dir = statesDir } = {}) {
     urls.push({ loc: PAGE_PATH, changefreq: 'monthly', priority: '0.7', lastmod: checked[checked.length - 1] });
 
     // One entry per state page. Files are prerendered into public/pages/states/
-    // by scripts/prerender-states.cjs; pages marked noindex (states with no
-    // listings) are left out so the sitemap only lists pages we want indexed.
+    // by scripts/prerender-states.cjs; pages marked noindex (states with fewer
+    // than 3 listings) are left out so the sitemap only lists pages we want indexed.
     if (fs.existsSync(dir)) {
         const stateFiles = fs
             .readdirSync(dir)
