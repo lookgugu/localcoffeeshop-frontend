@@ -56,6 +56,16 @@ describe('parseTown', () => {
 });
 
 describe('chainOf', () => {
+  it('matches the large regional chains', () => {
+    expect(chainOf('CCs Coffee House')).toBe("CC's Coffee House");
+    expect(chainOf('Foxtail Coffee Co.- Buckhead')).toBe('Foxtail Coffee');
+    expect(chainOf('Maple Street Biscuit Company')).toBe('Maple Street Biscuit');
+    expect(chainOf('Clutch Coffee Bar')).toBe('Clutch Coffee Bar');
+    expect(chainOf('Port City Java')).toBe('Port City Java');
+    expect(chainOf('Wake Up Call - North Division')).toBe('Wake Up Call');
+    expect(chainOf('Kaladi Brothers Coffee')).toBeNull(); // local multi-location: kept
+  });
+
   it('matches chains as whole words, ignoring case and apostrophes', () => {
     expect(chainOf('Starbucks Reserve')).toBe('Starbucks');
     expect(chainOf("DUNKIN'")).toBe('Dunkin');
@@ -78,6 +88,29 @@ describe('townSlug', () => {
 });
 
 describe('selectTowns', () => {
+  it('keeps published towns below the cutoff, and fills the rest by count', () => {
+    const towns = groupByTown([
+      { code: 'WA', shops: many(9, 'Spokane', 'WA', '99201') },
+      { code: 'OR', shops: [...many(20, 'Bend', 'OR', '97701'), ...many(15, 'Eugene', 'OR', '97401', 'Bar')] },
+      { code: 'ID', shops: many(7, 'Boise', 'ID', '83702') },
+    ]);
+    const pick = (published) => selectTowns(towns, { limit: 2, published: new Set(published) })
+      .map((t) => t.slug);
+    expect(pick([])).toEqual(['bend-or', 'eugene-or']);
+    expect(pick(['spokane-wa'])).toEqual(['bend-or', 'spokane-wa']);
+    // A published town under MIN_INDEPENDENT still loses its page
+    expect(pick(['boise-id'])).toEqual(['bend-or', 'eugene-or']);
+    // Published towns are never dropped to honor the limit
+    expect(pick(['spokane-wa', 'eugene-or', 'bend-or'])).toEqual(['bend-or', 'eugene-or', 'spokane-wa']);
+  });
+
+  it('pins every batch-1 town listed in data/published-towns.json', () => {
+    const { slugs } = JSON.parse(readFileSync(join(__dirname, '../../data/published-towns.json'), 'utf8'));
+    expect(slugs).toHaveLength(50);
+    expect(slugs).toContain('spokane-wa');
+    expect(new Set(slugs).size).toBe(slugs.length);
+  });
+
   const results = [
     { code: 'MT', shops: [...many(9, 'Great Falls', 'MT', '59401'), shop('Starbucks', 'Great Falls', 'MT', '59401'), ...many(7, 'Helena', 'MT', '59601')] },
     { code: 'MA', shops: many(40, 'Boston', 'MA', '02110') },
