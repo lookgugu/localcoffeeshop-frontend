@@ -132,16 +132,20 @@ function frameIndex(slug, n) {
     return h % n;
 }
 
-function titleFor(t, stateName) {
+/**
+ * One of three title frames per town (stable by slug). Google cuts titles at
+ * ~60 characters, so there is no brand suffix, and a frame that still runs
+ * past 60 (a long town name) falls back to the shortest form.
+ */
+function titleFor(t) {
     const n = t.independents.length;
     const frames = [
-        `Independent Coffee Shops in ${t.town}, ${t.state}: ${n} Local Cafes`,
+        `${n} Independent Coffee Shops in ${t.town}, ${t.state}`,
         `${n} Local Coffee Shops in ${t.town}, ${t.state} (No Chains)`,
         `Coffee Shops in ${t.town}, ${t.state}: ${n} Independent Cafes`,
     ];
-    // No "| Local Coffee Shops" suffix: Google cuts titles at ~60 characters
-    // and every frame plus the suffix runs past that, hiding the count.
-    return frames[frameIndex(t.slug, frames.length)];
+    const frame = frames[frameIndex(t.slug, frames.length)];
+    return frame.length <= 60 ? frame : `Coffee Shops in ${t.town}, ${t.state} (${n})`;
 }
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -286,7 +290,7 @@ ${related.map((r) => `            <li><a href="/pages/towns/${escapeHtml(r.slug)
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
-${renderHead({ title: titleFor(t, stateName), description, canonical: pageUrl, noindex: false })}
+${renderHead({ title: titleFor(t), description, canonical: pageUrl, noindex: false })}
     <script type="application/ld+json">${buildTownJsonLd({ t, stateName, pageUrl, statePageUrl, siteUrl, Price, priceRangeSymbol: deps.priceRangeSymbol })}</script>
 </head>
 <body>

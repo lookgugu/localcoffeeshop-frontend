@@ -4,7 +4,7 @@
  *
  * Covers address parsing, chain detection, town selection (threshold, big
  * cities, batch size), the rendered page (facts, escaping, JSON-LD, related
- * links) and the build wiring (state pages link to town pages, sitemap lists them).
+ * links), page titles and the build wiring (state pages link to town pages, sitemap lists them).
  */
 
 import { describe, it, expect } from 'vitest';
@@ -212,18 +212,22 @@ describe('build wiring', () => {
 });
 
 describe('titleFor', () => {
-  const town = (name, state, slug, n) => ({ town: name, state, slug, independents: Array(n).fill({}) });
+  const town = (name, slug, n = 30) => ({ town: name, state: 'SC', slug, independents: Array(n).fill({}) });
 
-  it('uses state abbreviations and no brand suffix, so titles stay short', () => {
-    const names = ['Fort Lauderdale', 'Colorado Springs', 'Charleston', "Coeur d'Alene", 'Albuquerque', 'Cambridge'];
+  it('keeps every frame within 60 characters, with no brand suffix', () => {
+    const names = ['Ely', 'Colorado Springs', 'Fort Lauderdale', 'Winston-Salem', 'Hilton Head Island', "Coeur d'Alene"];
     for (const name of names) {
-      for (let i = 0; i < 6; i++) {
-        const title = towns.titleFor(town(name, 'CO', `${name}-${i}`, 30), 'Colorado');
-        expect(title.length).toBeLessThanOrEqual(65);
-        expect(title).not.toContain('Local Coffee Shops |');
-        expect(title).not.toMatch(/\| Local Coffee Shops$/);
-        expect(title).toContain(', CO');
+      for (let i = 0; i < 12; i++) {
+        const title = towns.titleFor(town(name, `${name}-${i}`, 1234));
+        expect(title.length).toBeLessThanOrEqual(60);
+        expect(title).not.toMatch(/Local Coffee Shops$/);
+        expect(title).toContain(`${name}, SC`);
       }
     }
+  });
+
+  it('falls back to the shortest form when a frame would run past 60', () => {
+    const long = 'Town With An Unusually Long Name';
+    expect(towns.titleFor(town(long, 'x', 5))).toBe(`Coffee Shops in ${long}, SC (5)`);
   });
 });

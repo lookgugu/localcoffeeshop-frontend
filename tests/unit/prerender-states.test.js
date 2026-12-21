@@ -325,18 +325,24 @@ describe('renderStatePages', () => {
       .toBe('1 Coffee Shop in Vermont | Local Coffee Shops');
     expect(titleOf(renderStatePages(enums, { code: 'VT', shops: [] })[0].html))
       .toBe('Coffee Shops in Vermont | Local Coffee Shops');
-    for (const p of pages) expect(titleOf(p.html).length).toBeLessThanOrEqual(60);
+    for (const code of ['DC', 'MA', 'NC', 'SC']) {
+      for (const p of renderStatePages(enums, { code, shops: shops(1250) })) {
+        expect(titleOf(p.html).length).toBeLessThanOrEqual(60);
+      }
+    }
   });
 
   it('puts an h2 between the h1 and the h3 shop names', () => {
-    const pages = renderStatePages(enums, { code: 'TX', shops: shops(600) });
+    const pages = [
+      ...renderStatePages(enums, { code: 'TX', shops: shops(600) }),
+      ...renderStatePages(enums, { code: 'VT', shops: [] }),
+    ];
     for (const { html } of pages) {
       const levels = [...html.matchAll(/<h([1-6])[\s>]/g)].map((m) => Number(m[1]));
       levels.forEach((level, i) => {
         if (i > 0) expect(level - levels[i - 1]).toBeLessThanOrEqual(1);
       });
     }
-    expect(renderIndexPage(enums, [{ code: 'CA', shops: shops(2) }])).toContain('<h2 class="visually-hidden">States</h2>');
   });
 
   it('numbers JSON-LD positions continuously across pages', () => {
@@ -439,6 +445,10 @@ describe('renderStatePages', () => {
 });
 
 describe('renderIndexPage', () => {
+  it('puts an h2 between the h1 and the h3 state names', () => {
+    expect(renderIndexPage(enums, [{ code: 'CA', shops: shops(2) }])).toMatch(/<h1>[^]*<h2 class="visually-hidden">States<\/h2>[^]*<h3>/);
+  });
+
   it('lists every state alphabetically with real counts, linking page 1', () => {
     const html = renderIndexPage(enums, [
       { code: 'TX', shops: shops(2) },
