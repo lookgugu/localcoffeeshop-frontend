@@ -136,10 +136,12 @@ function titleFor(t, stateName) {
     const n = t.independents.length;
     const frames = [
         `Independent Coffee Shops in ${t.town}, ${t.state}: ${n} Local Cafes`,
-        `${n} Local Coffee Shops in ${t.town}, ${stateName} (No Chains)`,
+        `${n} Local Coffee Shops in ${t.town}, ${t.state} (No Chains)`,
         `Coffee Shops in ${t.town}, ${t.state}: ${n} Independent Cafes`,
     ];
-    return `${frames[frameIndex(t.slug, frames.length)]} | Local Coffee Shops`;
+    // No "| Local Coffee Shops" suffix: Google cuts titles at ~60 characters
+    // and every frame plus the suffix runs past that, hiding the count.
+    return frames[frameIndex(t.slug, frames.length)];
 }
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

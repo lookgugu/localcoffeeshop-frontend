@@ -210,3 +210,20 @@ describe('build wiring', () => {
     }
   });
 });
+
+describe('titleFor', () => {
+  const town = (name, state, slug, n) => ({ town: name, state, slug, independents: Array(n).fill({}) });
+
+  it('uses state abbreviations and no brand suffix, so titles stay short', () => {
+    const names = ['Fort Lauderdale', 'Colorado Springs', 'Charleston', "Coeur d'Alene", 'Albuquerque', 'Cambridge'];
+    for (const name of names) {
+      for (let i = 0; i < 6; i++) {
+        const title = towns.titleFor(town(name, 'CO', `${name}-${i}`, 30), 'Colorado');
+        expect(title.length).toBeLessThanOrEqual(65);
+        expect(title).not.toContain('Local Coffee Shops |');
+        expect(title).not.toMatch(/\| Local Coffee Shops$/);
+        expect(title).toContain(', CO');
+      }
+    }
+  });
+});
