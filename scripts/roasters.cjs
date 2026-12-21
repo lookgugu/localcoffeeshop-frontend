@@ -379,12 +379,22 @@ function renderRoastersPage(data) {
     const latest = rows.map((r) => r.checkedAt).sort().pop();
     const total = rows.length;
     const noun = (n) => `roaster${n === 1 ? '' : 's'}`;
+    // Name the region while every roaster is in New England: the page shows
+    // up for national "coffee beans near me" searches it can't answer, and
+    // "New England" matches what it actually covers. Falls back when the
+    // list grows beyond the region.
+    const NEW_ENGLAND = new Set(['CT', 'MA', 'ME', 'NH', 'RI', 'VT']);
+    const region = states.length && states.every((s) => NEW_ENGLAND.has(s)) ? 'New England' : '';
+    const title = region
+        ? `${region} Coffee Roasters That Sell Beans Online`
+        : 'Local Coffee Roasters That Sell Beans | Local Coffee Shops';
+    const h1 = region ? `${region} coffee roasters that sell beans online` : 'Local coffee roasters that sell beans';
 
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
 ${renderHead({
-        title: 'Local Coffee Roasters That Sell Beans | Local Coffee Shops',
+        title,
         description: `A curated, non-exhaustive list of ${total} coffee ${noun(total)} in ${stateList} that sell packaged beans on their own websites, with sources and check dates.`,
         canonical: pageUrl,
         noindex: false,
@@ -410,7 +420,7 @@ ${renderHead({
     ${renderNav()}
 
     <main id="main-content" class="container roasters-page">
-        <h1>Local coffee roasters that sell beans</h1>
+        <h1>${escapeHtml(h1)}</h1>
         <p class="roasters-intro">Coffee roasters whose own websites sell packaged coffee beans. This is a first, curated collection from ${escapeHtml(stateList)}, part of a nationwide coffee directory. <a href="#waitlist-roasters">Want a monthly box from roasters like these? Join the interest list</a>.</p>
         <p class="coverage-notice" role="note">This list is not exhaustive: it currently covers ${total} ${noun(total)} in ${escapeHtml(stateList)} and will grow. Shipping and pickup are shown only where the roaster's own site says so; "Not confirmed" means we couldn't confirm it, not that it isn't offered. Check the roaster's site before ordering.</p>
 

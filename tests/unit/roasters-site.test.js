@@ -63,6 +63,16 @@ describe('generated /roasters/ page', () => {
     expect(page).toMatch(/not exhaustive/i);
   });
 
+  it('names New England while every roaster is there, and falls back when not', () => {
+    expect(page).toContain('<title>New England Coffee Roasters That Sell Beans Online</title>');
+    expect(page).toContain('<h1>New England coffee roasters that sell beans online</h1>');
+    const outside = structuredClone(data);
+    outside.roasters[0] = { ...outside.roasters[0], state: 'CA' };
+    const wider = roasters.renderRoastersPage(outside);
+    expect(wider).toContain('<title>Local Coffee Roasters That Sell Beans | Local Coffee Shops</title>');
+    expect(wider).toContain('<h1>Local coffee roasters that sell beans</h1>');
+  });
+
   it('has its canonical URL, a title, and is indexable', () => {
     expect(page).toContain('<link rel="canonical" href="https://localcoffeeshop.co/roasters/">');
     expect(page).toContain('<meta name="robots" content="index, follow">');
