@@ -15,7 +15,7 @@ import { join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const prerender = require('../../scripts/prerender-states.cjs');
-const { fetchStateShops, rateLimitWaitMs, renderStatePages, renderIndexPage, pageFileName, isDeployBuild, resolveApiTarget, stateSlug, main } = prerender;
+const { fetchStateShops, rateLimitWaitMs, renderStatePages, MIN_INDEXABLE_SHOPS, renderIndexPage, pageFileName, isDeployBuild, resolveApiTarget, stateSlug, main } = prerender;
 
 /** A fake clock whose sleep() advances time instantly, for backoff/rate-limit tests. */
 function fakeClock(start = 1_000_000) {
@@ -432,6 +432,19 @@ describe('renderStatePages', () => {
       expect(notice).toContain('href="/submit.html"');
       expect(notice).not.toMatch(/\b(updated|as of|last checked)\b|\d{4}-\d{2}-\d{2}/i);
     }
+  });
+
+  it('noindexes a thin state (fewer than MIN_INDEXABLE_SHOPS) and indexes one at the threshold', () => {
+    const [thin] = renderStatePages(enums, { code: 'HI', shops: shops(MIN_INDEXABLE_SHOPS - 1) });
+    expect(thin.fileName).toBe('hawaii.html');
+    expect(thin.html).toContain('<meta name="robots" content="noindex, follow">');
+    const [enough] = renderStatePages(enums, { code: 'HI', shops: shops(MIN_INDEXABLE_SHOPS) });
+    expect(enough.html).toContain('<meta name="robots" content="index, follow">');
+  });
+
+  it('marks the link to the interactive view nofollow', () => {
+    const [{ html }] = renderStatePages(enums, { code: 'TX', shops: shops(3) });
+    expect(html).toContain('<a href="/html/state.html?code=TX" rel="nofollow">Open the interactive view</a>');
   });
 
   it('renders one noindex page for a state with no shops', () => {

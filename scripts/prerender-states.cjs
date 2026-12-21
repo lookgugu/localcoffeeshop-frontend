@@ -47,6 +47,10 @@ const RATE_LIMIT_MAX_WAIT_MS = 16 * 60 * 1000;
 const PAGE_SIZE = 500; // API maximum
 const MAX_PAGES = 50; // guard against a runaway hasNext
 const SHOPS_PER_PAGE = 250; // keeps the largest states' pages around 100 KB
+// States with fewer shops than this get noindex (and so drop out of the
+// sitemap): Search Console reports a page with one or two listings as a thin
+// soft 404. They become indexable again on their own once they have more.
+const MIN_INDEXABLE_SHOPS = 3;
 
 /**
  * Load the shared enums (a browser UMD script) in a sandbox, so this script
@@ -285,7 +289,8 @@ function renderTownLinks(stateName, towns) {
 
 /**
  * Render every page for one state, SHOPS_PER_PAGE shops each.
- * Returns [{ fileName, html }]; a state with no shops gets one noindex page.
+ * Returns [{ fileName, html }]; a state with fewer than MIN_INDEXABLE_SHOPS
+ * shops is noindex.
  * `towns` are this state's town pages, linked from the first page.
  */
 function renderStatePages(enums, { code, shops, towns = [] }) {
@@ -339,7 +344,7 @@ ${renderHead({
         title: pageTitle(name, total, page, pageCount),
         description: `Discover ${total || 'local'} coffee shops in ${name}${suffix}. Browse local cafes, compare price levels, and find your next favorite coffee spot.`,
         canonical: pageUrl,
-        noindex: total === 0,
+        noindex: total < MIN_INDEXABLE_SHOPS,
         prev: page > 1 ? urlFor(page - 1) : null,
         next: page < pageCount ? urlFor(page + 1) : null,
     })}
@@ -352,7 +357,7 @@ ${renderHead({
         <div class="state-info">
             <p>Total Coffee Shops: <span>${total}</span></p>
             <p>Average price level: <span>${escapeHtml(avg)}</span></p>${showing}
-            <p><a href="/html/state.html?code=${escapeHtml(code)}">Open the interactive view</a></p>
+            <p><a href="/html/state.html?code=${escapeHtml(code)}" rel="nofollow">Open the interactive view</a></p>
         </div>${townLinks}
         ${COVERAGE_NOTICE_HTML}${pagination}
         <h2 class="visually-hidden">Coffee shops in ${escapeHtml(name)}${escapeHtml(suffix)}</h2>
@@ -582,8 +587,8 @@ async function main({
     fs.writeFileSync(path.join(outDir, 'index.html'), renderIndexPage(enums, results));
 
     const total = results.reduce((n, r) => n + r.shops.length, 0);
-    const empty = results.filter((r) => r.shops.length === 0).length;
-    log.log(`✅ Prerendered ${results.length} states as ${fileCount} pages (${total} shops, ${empty} empty/noindex) -> ${path.relative(process.cwd(), outDir)}`);
+    const thin = results.filter((r) => r.shops.length < MIN_INDEXABLE_SHOPS).length;
+    log.log(`✅ Prerendered ${results.length} states as ${fileCount} pages (${total} shops, ${thin} noindex with under ${MIN_INDEXABLE_SHOPS}) -> ${path.relative(process.cwd(), outDir)}`);
     if (townsDir) log.log(`✅ Prerendered ${towns.length} town pages -> ${path.relative(process.cwd(), townsDir)}`);
     return { skipped: false, results, towns };
 }
@@ -599,6 +604,7 @@ module.exports = {
     buildJsonLd,
     pageFileName,
     renderStatePages,
+    MIN_INDEXABLE_SHOPS,
     renderIndexPage,
     renderHead,
     fetchEnvelope,

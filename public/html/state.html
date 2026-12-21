@@ -14,11 +14,16 @@
 
     <meta name="description" id="metaDescription" content="Find local coffee shops. Browse cafes by price level and location.">
     <meta name="keywords" content="coffee shops, local coffee, cafes, coffee near me">
-    <meta name="robots" content="index, follow">
+    <!-- noindex: this is the JavaScript view of a state, filled in from the API
+         after load. Crawlers that render it often see an empty or rate-limited
+         page, which Search Console reported as soft 404s. The indexable page
+         for each state is the prerendered /pages/states/{slug}.html. -->
+    <meta name="robots" content="noindex, follow">
     <title>Coffee Shops - Loading...</title>
 
-    <!-- Canonical URL - updated by JavaScript -->
-    <link rel="canonical" id="canonicalUrl" href="https://localcoffeeshop.co/html/state.html">
+    <!-- No canonical link: this view is noindex, and Google treats noindex
+         plus a canonical pointing at another page as conflicting signals.
+         og:url below still points shares at the static page. -->
 
     <!-- Open Graph / Facebook - updated by JavaScript -->
     <meta property="og:type" content="website">
