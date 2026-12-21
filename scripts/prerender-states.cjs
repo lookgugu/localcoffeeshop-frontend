@@ -257,6 +257,17 @@ function renderPagination(slug, page, pageCount) {
         </nav>`;
 }
 
+/**
+ * Page title, kept under ~60 characters so Google shows it whole. The first
+ * page leads with the shop count (what searchers compare on); later pages
+ * say which page they are and drop the brand suffix to stay short.
+ */
+function pageTitle(name, total, page, pageCount) {
+    if (page > 1) return `Coffee Shops in ${name}, Page ${page} of ${pageCount}`;
+    if (!total) return `Coffee Shops in ${name} | Local Coffee Shops`;
+    return `${total} Coffee Shop${total === 1 ? '' : 's'} in ${name} | Local Coffee Shops`;
+}
+
 /** Links from a state's first page to its town pages (see town-pages.cjs). */
 function renderTownLinks(stateName, towns) {
     if (!towns.length) return '';
@@ -325,7 +336,7 @@ function renderStatePages(enums, { code, shops, towns = [] }) {
 <html lang="en">
 <head>
 ${renderHead({
-        title: `Coffee Shops in ${name}${suffix} | Local Coffee Shops`,
+        title: pageTitle(name, total, page, pageCount),
         description: `Discover ${total || 'local'} coffee shops in ${name}${suffix}. Browse local cafes, compare price levels, and find your next favorite coffee spot.`,
         canonical: pageUrl,
         noindex: total === 0,
@@ -344,6 +355,7 @@ ${renderHead({
             <p><a href="/html/state.html?code=${escapeHtml(code)}">Open the interactive view</a></p>
         </div>${townLinks}
         ${COVERAGE_NOTICE_HTML}${pagination}
+        <h2 class="visually-hidden">Coffee shops in ${escapeHtml(name)}${escapeHtml(suffix)}</h2>
         <ul class="coffee-list">
 ${list}
         </ul>${pagination}
@@ -383,6 +395,7 @@ ${renderHead({
         <a href="/" class="back-button">← Home</a>
         <h1>Coffee Shops by State</h1>
         ${COVERAGE_NOTICE_HTML}
+        <h2 class="visually-hidden">States</h2>
         <ul class="coffee-list">
 ${rows}
         </ul>

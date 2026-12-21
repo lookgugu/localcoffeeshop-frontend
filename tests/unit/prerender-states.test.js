@@ -315,6 +315,36 @@ describe('renderStatePages', () => {
     expect((pages[10].html.match(/<li class="coffee-item">/g) || []).length).toBe(60);
   });
 
+  it('keeps titles short: count first on page 1, page number after', () => {
+    const titleOf = (html) => html.match(/<title>([^<]*)<\/title>/)[1];
+    const pages = renderStatePages(enums, { code: 'MA', shops: shops(1043) });
+
+    expect(titleOf(pages[0].html)).toBe('1043 Coffee Shops in Massachusetts | Local Coffee Shops');
+    expect(titleOf(pages[1].html)).toBe('Coffee Shops in Massachusetts, Page 2 of 5');
+    expect(titleOf(renderStatePages(enums, { code: 'VT', shops: shops(1) })[0].html))
+      .toBe('1 Coffee Shop in Vermont | Local Coffee Shops');
+    expect(titleOf(renderStatePages(enums, { code: 'VT', shops: [] })[0].html))
+      .toBe('Coffee Shops in Vermont | Local Coffee Shops');
+    for (const code of ['DC', 'MA', 'NC', 'SC']) {
+      for (const p of renderStatePages(enums, { code, shops: shops(1250) })) {
+        expect(titleOf(p.html).length).toBeLessThanOrEqual(60);
+      }
+    }
+  });
+
+  it('puts an h2 between the h1 and the h3 shop names', () => {
+    const pages = [
+      ...renderStatePages(enums, { code: 'TX', shops: shops(600) }),
+      ...renderStatePages(enums, { code: 'VT', shops: [] }),
+    ];
+    for (const { html } of pages) {
+      const levels = [...html.matchAll(/<h([1-6])[\s>]/g)].map((m) => Number(m[1]));
+      levels.forEach((level, i) => {
+        if (i > 0) expect(level - levels[i - 1]).toBeLessThanOrEqual(1);
+      });
+    }
+  });
+
   it('numbers JSON-LD positions continuously across pages', () => {
     const pages = renderStatePages(enums, { code: 'TX', shops: shops(600) });
 
@@ -415,6 +445,10 @@ describe('renderStatePages', () => {
 });
 
 describe('renderIndexPage', () => {
+  it('puts an h2 between the h1 and the h3 state names', () => {
+    expect(renderIndexPage(enums, [{ code: 'CA', shops: shops(2) }])).toMatch(/<h1>[^]*<h2 class="visually-hidden">States<\/h2>[^]*<h3>/);
+  });
+
   it('lists every state alphabetically with real counts, linking page 1', () => {
     const html = renderIndexPage(enums, [
       { code: 'TX', shops: shops(2) },
