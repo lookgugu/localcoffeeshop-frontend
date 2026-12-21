@@ -13,7 +13,9 @@
  *     exists, and a short list would mislead;
  *   - the top TOWN_BATCH_SIZE of the rest, by independent count. The batch
  *     grows in steps once Search Console shows the earlier pages indexed;
- *     publishing thousands of pages at once on a small site reads as spam.
+ *     publishing thousands of pages at once on a small site reads as spam;
+ *   - towns already published (data/published-towns.json) keep their page
+ *     while they clear MIN_INDEPENDENT, even below the batch cutoff.
  *
  * What makes each page its own: the town's independent shops grouped by ZIP
  * code, the price mix of the ones with a price on record, how many chain
@@ -38,6 +40,10 @@ const CHAINS = [
     "Ziggi's", "PJ's Coffee", 'Philz', 'La Colombe', 'Blue Bottle', 'Costa Coffee',
     "Tully's", 'Dunn Bros', 'Einstein Bros', "Bruegger's", 'Aroma Joe', 'Black Rock Coffee',
     'Crumbl', 'Cinnabon', 'Wawa', 'Sheetz', 'Tropical Smoothie',
+    // Large regional chains (franchised, multi-state, or 20+ locations),
+    // found repeating across batch-1 town pages (2026-12-21):
+    "CC's Coffee House", 'Foxtail Coffee', 'Maple Street Biscuit', 'Clutch Coffee Bar',
+    'Port City Java', 'Wake Up Call',
 ];
 
 /**
@@ -116,13 +122,31 @@ function groupByTown(results) {
     return towns;
 }
 
-/** The towns that get a page, most independent shops first. */
-function selectTowns(towns, { min = MIN_INDEPENDENT, limit = TOWN_BATCH_SIZE } = {}) {
-    return [...towns.values()]
-        .filter((t) => t.independents.length >= min && !BIG_CITIES.has(t.slug))
-        .sort((a, b) => b.independents.length - a.independents.length
-            || a.state.localeCompare(b.state) || a.town.localeCompare(b.town))
-        .slice(0, limit);
+/**
+ * Towns whose pages are already live (data/published-towns.json). They keep
+ * their page while they still clear MIN_INDEPENDENT, even if their count
+ * slips below the batch cutoff, so an indexed URL never turns into a 404
+ * because the data or the chain list changed.
+ */
+const PUBLISHED_TOWNS = new Set(
+    JSON.parse(fs.readFileSync(path.join(__dirname, '../data/published-towns.json'), 'utf8')).slugs,
+);
+
+/**
+ * The towns that get a page, most independent shops first: every published
+ * town that still qualifies, then the strongest new towns up to `limit`.
+ */
+function selectTowns(towns, { min = MIN_INDEPENDENT, limit = TOWN_BATCH_SIZE, published = PUBLISHED_TOWNS } = {}) {
+    const byCount = (a, b) => b.independents.length - a.independents.length
+        || a.state.localeCompare(b.state) || a.town.localeCompare(b.town);
+    const eligible = [...towns.values()]
+        .filter((t) => t.independents.length >= min && !BIG_CITIES.has(t.slug));
+    const kept = eligible.filter((t) => published.has(t.slug));
+    const added = eligible
+        .filter((t) => !published.has(t.slug))
+        .sort(byCount)
+        .slice(0, Math.max(0, limit - kept.length));
+    return [...kept, ...added].sort(byCount);
 }
 
 /** Stable small hash, so a town keeps the same title frame between builds. */
