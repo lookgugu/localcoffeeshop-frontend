@@ -345,6 +345,32 @@ describe('renderStatePages', () => {
     }
   });
 
+  it('describes each page: biggest towns on page 1, the A–Z name range after', () => {
+    const descOf = (html) => html.match(/<meta name="description" content="([^"]*)">/)[1];
+    const town = (name, n) => ({ town: name, slug: name.toLowerCase(), independents: Array(n).fill({}) });
+    const pages = renderStatePages(enums, {
+      code: 'MN',
+      shops: shops(600),
+      towns: [town('Duluth', 20), town('Minneapolis', 60), town('St. Paul', 40), town('Ely', 9)],
+    });
+
+    expect(descOf(pages[0].html)).toBe(
+      '600 coffee shops in Minnesota, including Minneapolis, St. Paul and Duluth, listed A–Z with addresses, price levels and directions.');
+    expect(descOf(pages[1].html)).toBe(
+      'Coffee shops in Minnesota, page 2 of 3: 250 listings A–Z from Shop 0251 to Shop 0500, with addresses, price levels and directions.');
+    expect(descOf(renderStatePages(enums, { code: 'VT', shops: shops(1) })[0].html))
+      .toBe('1 coffee shop in Vermont, listed A–Z with addresses, price levels and directions.');
+    expect(descOf(renderStatePages(enums, { code: 'VT', shops: [] })[0].html)).toMatch(/^Coffee shops in Vermont: none listed yet\./);
+  });
+
+  it('cuts long shop names in the page range and escapes them', () => {
+    const long = shop(`The & B ${'Very Long Cafe Name '.repeat(4)}`);
+    const pages = renderStatePages(enums, { code: 'TX', shops: [...shops(250), long, shop('Zed <Cafe>')] });
+    const desc = pages[1].html.match(/<meta name="description" content="([^"]*)">/)[1];
+    expect(desc).toContain('from The &amp; B Very Long Cafe Name Ver… to');
+    expect(desc).toContain('to Zed &lt;Cafe&gt;,');
+  });
+
   it('numbers JSON-LD positions continuously across pages', () => {
     const pages = renderStatePages(enums, { code: 'TX', shops: shops(600) });
 
