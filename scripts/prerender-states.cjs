@@ -269,6 +269,33 @@ function pageTitle(name, total, page, pageCount) {
     return `${total} Coffee Shop${total === 1 ? '' : 's'} in ${name} | Local Coffee Shops`;
 }
 
+/**
+ * Meta description. Most searches that find these pages name one shop, so a
+ * later page says which A–Z slice of names it holds, and the first page names
+ * the state's biggest towns. Long shop names are cut so the slice stays
+ * readable in a snippet.
+ */
+function pageDescription({ name, total, page, pageCount, pageShops, towns = [] }) {
+    const details = 'with addresses, price levels and directions';
+    if (!total) return `Coffee shops in ${name}: none listed yet. Browse other states in our directory of local cafes.`;
+    if (page > 1) {
+        const cut = (s) => (s.length > 32 ? `${s.slice(0, 31).trimEnd()}…` : s);
+        const label = (shop) => cut(shop.displayName?.text || 'Unknown');
+        const first = label(pageShops[0]);
+        const last = label(pageShops[pageShops.length - 1]);
+        return `Coffee shops in ${name}, page ${page} of ${pageCount}: ${pageShops.length} listings A–Z from ${first} to ${last}, ${details}.`;
+    }
+    const top = towns
+        .slice()
+        .sort((a, b) => b.independents.length - a.independents.length || a.town.localeCompare(b.town))
+        .slice(0, 3)
+        .map((t) => t.town);
+    const including = top.length > 1
+        ? `, including ${top.slice(0, -1).join(', ')} and ${top[top.length - 1]}`
+        : top.length ? `, including ${top[0]}` : '';
+    return `${total} coffee shop${total === 1 ? '' : 's'} in ${name}${including}, listed A–Z ${details}.`;
+}
+
 /** Links from a state's first page to its town pages (see town-pages.cjs). */
 function renderTownLinks(stateName, towns) {
     if (!towns.length) return '';
@@ -341,7 +368,7 @@ function renderStatePages(enums, { code, shops, towns = [], shopPaths = new Map(
 <head>
 ${renderHead({
         title: pageTitle(name, total, page, pageCount),
-        description: `Discover ${total || 'local'} coffee shops in ${name}${suffix}. Browse local cafes, compare price levels, and find your next favorite coffee spot.`,
+        description: pageDescription({ name, total, page, pageCount, pageShops, towns }),
         canonical: pageUrl,
         noindex: total === 0,
         prev: page > 1 ? urlFor(page - 1) : null,
