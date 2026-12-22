@@ -67,6 +67,13 @@ function sitemapUrls({ statesDir: dir = statesDir } = {}) {
             urls.push({ loc: `/pages/towns/${file}`, changefreq: 'weekly', priority: '0.6' });
         }
     }
+    // Shop pages (scripts/shop-pages.cjs), prerendered into public/pages/shops/.
+    const shopsDir = path.join(path.dirname(dir), 'shops');
+    if (fs.existsSync(shopsDir)) {
+        for (const file of fs.readdirSync(shopsDir).filter((f) => f.endsWith('.html')).sort()) {
+            urls.push({ loc: `/pages/shops/${file}`, changefreq: 'monthly', priority: '0.5' });
+        }
+    }
     return urls;
 }
 
