@@ -265,7 +265,9 @@ function buildTownJsonLd({ t, stateName, pageUrl, statePageUrl, siteUrl, Price, 
 /**
  * Render one town page.
  * @param deps { enums, escapeHtml, renderHead, priceRangeSymbol, renderShopActionsHtml,
- *               coverageNoticeHtml, stateSlug, siteUrl }
+ *               coverageNoticeHtml, stateSlug, siteUrl, shopPaths? }
+ *             shopPaths: Map of shop id -> shop page path (shop-pages.cjs); listed
+ *             shops with a page link to it
  * @param related other selected towns in the same state, for the cross-links
  */
 function renderTownPage(deps, t, related = []) {
@@ -291,8 +293,10 @@ function renderTownPage(deps, t, related = []) {
                 ? `\n                <span class="price-level ${escapeHtml(p.cssClass)}" aria-label="Price level: ${escapeHtml(p.label.toLowerCase())}">${escapeHtml(p.label.toLowerCase())}</span>`
                 : '';
             const actionsHtml = deps.renderShopActionsHtml(shop, escapeHtml);
+            const label = escapeHtml(shop.displayName?.text || 'Unknown');
+            const shopPage = deps.shopPaths && deps.shopPaths.get(shop.id);
             return `            <li class="coffee-item">
-                <h3>${escapeHtml(shop.displayName?.text || 'Unknown')}</h3>
+                <h3>${shopPage ? `<a href="${escapeHtml(shopPage)}">${label}</a>` : label}</h3>
                 <p>${escapeHtml(shop.formattedAddress || '')}</p>${price}${actionsHtml ? `\n                ${actionsHtml}` : ''}
             </li>`;
         }).join('\n');

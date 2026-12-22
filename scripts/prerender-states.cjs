@@ -28,6 +28,7 @@ const path = require('path');
 const vm = require('vm');
 const { CSP_META_TAG, REFERRER_META_TAG } = require('./csp.cjs');
 const { writeTownPages, selectTowns, groupByTown } = require('./town-pages.cjs');
+const { writeShopPages, shopPathsFor } = require('./shop-pages.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'public/pages/states');
@@ -286,9 +287,10 @@ function renderTownLinks(stateName, towns) {
 /**
  * Render every page for one state, SHOPS_PER_PAGE shops each.
  * Returns [{ fileName, html }]; a state with no shops gets one noindex page.
- * `towns` are this state's town pages, linked from the first page.
+ * `towns` are this state's town pages, linked from the first page;
+ * `shopPaths` maps shop id -> shop page path, for the shops that have one.
  */
-function renderStatePages(enums, { code, shops, towns = [] }) {
+function renderStatePages(enums, { code, shops, towns = [], shopPaths = new Map() }) {
     const { Price, stateName } = enums;
     const name = stateName(code);
     const slug = stateSlug(enums, code);
@@ -317,8 +319,10 @@ function renderStatePages(enums, { code, shops, towns = [] }) {
                 : '';
             const actionsHtml = shopActions.renderShopActionsHtml(shop, escapeHtml);
             const actions = actionsHtml ? `\n                ${actionsHtml}` : '';
+            const label = escapeHtml(shop.displayName?.text || 'Unknown');
+            const shopPage = shopPaths.get(shop.id);
             return `            <li class="coffee-item">
-                <h3>${escapeHtml(shop.displayName?.text || 'Unknown')}</h3>
+                <h3>${shopPage ? `<a href="${escapeHtml(shopPage)}">${label}</a>` : label}</h3>
                 <p>${escapeHtml(shop.formattedAddress || '')}</p>${price}${actions}
             </li>`;
         }).join('\n');
@@ -565,16 +569,31 @@ async function main({
         renderShopActionsHtml: shopActions.renderShopActionsHtml,
         coverageNoticeHtml: COVERAGE_NOTICE_HTML, siteUrl: SITE_URL,
     };
+    // Shop pages (shop-pages.cjs) cover the selected towns' independent shops.
+    // Their paths are known before anything is written, so the town pages,
+    // written next, can link to them.
+    const shopsDir = townsDir ? path.join(path.dirname(townsDir), 'shops') : null;
+    const selectedTowns = selectTowns(groupByTown(results));
+    const shopPaths = shopPathsFor(selectedTowns);
     const towns = townsDir
-        ? writeTownPages(townDeps, results, townsDir)
-        : selectTowns(groupByTown(results));
+        ? writeTownPages({ ...townDeps, shopPaths }, results, townsDir)
+        : selectedTowns;
+    if (shopsDir) {
+        // A shop's state page: the one its position in the A–Z list falls on.
+        const statePage = new Map();
+        for (const { code, shops } of results) {
+            const slug = stateSlug(enums, code);
+            sortShops(shops).forEach((s, i) => statePage.set(s, `/pages/states/${pageFileName(slug, Math.floor(i / SHOPS_PER_PAGE) + 1)}`));
+        }
+        writeShopPages(townDeps, towns, shopsDir, (shop) => statePage.get(shop));
+    }
 
     fs.rmSync(outDir, { recursive: true, force: true });
     fs.mkdirSync(outDir, { recursive: true });
     let fileCount = 0;
     for (const result of results) {
         const stateTowns = towns.filter((t) => t.state === result.code);
-        for (const { fileName, html } of renderStatePages(enums, { ...result, towns: stateTowns })) {
+        for (const { fileName, html } of renderStatePages(enums, { ...result, towns: stateTowns, shopPaths })) {
             fs.writeFileSync(path.join(outDir, fileName), html);
             fileCount++;
         }
@@ -585,7 +604,8 @@ async function main({
     const empty = results.filter((r) => r.shops.length === 0).length;
     log.log(`✅ Prerendered ${results.length} states as ${fileCount} pages (${total} shops, ${empty} empty/noindex) -> ${path.relative(process.cwd(), outDir)}`);
     if (townsDir) log.log(`✅ Prerendered ${towns.length} town pages -> ${path.relative(process.cwd(), townsDir)}`);
-    return { skipped: false, results, towns };
+    if (shopsDir) log.log(`✅ Prerendered ${shopPaths.size} shop pages -> ${path.relative(process.cwd(), shopsDir)}`);
+    return { skipped: false, results, towns, shopPaths };
 }
 
 module.exports = {
