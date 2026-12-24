@@ -29,6 +29,7 @@ const vm = require('vm');
 const { CSP_META_TAG, REFERRER_META_TAG } = require('./csp.cjs');
 const { writeTownPages, selectTowns, groupByTown } = require('./town-pages.cjs');
 const { writeShopPages, shopPathsFor } = require('./shop-pages.cjs');
+const { readStateRedirects, checkStateRedirects } = require('./state-redirects.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'public/pages/states');
@@ -563,7 +564,7 @@ async function mapWithConcurrency(items, limit, task) {
 
 async function main({
     env = process.env, fetchImpl = fetch, outDir = OUT_DIR, townsOutDir, log = console,
-    sleep = realSleep, now = Date.now,
+    sleep = realSleep, now = Date.now, redirects = readStateRedirects(),
 } = {}) {
     const { apiBase, skip } = resolveApiTarget(env);
     if (skip) {
@@ -585,6 +586,21 @@ async function main({
         // Local build with the API not running: don't break `npm run build`
         log.warn(`⚠️  Skipping state prerender: couldn't fetch from ${apiBase} (${err.message}). Existing state pages left as-is.`);
         return { skipped: true };
+    }
+
+    // A redirect for a removed page must not hide a page this build publishes.
+    const { hidden, dangling } = checkStateRedirects(redirects, results.flatMap(({ code, shops }) => {
+        const slug = stateSlug(enums, code);
+        const pageCount = Math.max(1, Math.ceil(shops.length / SHOPS_PER_PAGE));
+        return Array.from({ length: pageCount }, (_, i) => `/pages/states/${pageFileName(slug, i + 1)}`);
+    }));
+    if (hidden.length) {
+        const message = `.do/app-spec.yaml redirects pages that exist again: ${hidden.map((r) => r.from).join(', ')}. Delete those rules, apply the spec with doctl, then redeploy.`;
+        if (isDeployBuild(env)) throw new Error(message);
+        log.warn(`⚠️  ${message}`);
+    }
+    if (dangling.length) {
+        log.warn(`⚠️  .do/app-spec.yaml redirects to state pages that don't exist: ${dangling.map((r) => `${r.from} -> ${r.to}`).join(', ')}.`);
     }
 
     // Only touch the output directories once every fetch has succeeded.

@@ -258,6 +258,7 @@ describe('rate limiting (HTTP 429)', () => {
     try {
       await main({
         env: { NODE_ENV: 'production', API_BASE_URL: API },
+        redirects: [], // the spec's rules are for real shop counts, not these
         fetchImpl: limitedFetch, outDir, sleep: clock.sleep, now: clock.now, log: { log: () => {}, warn },
       });
       expect(limitedFetch.mock.calls.length).toBeGreaterThan(104); // includes the rejected attempts
