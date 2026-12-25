@@ -28,6 +28,102 @@ ingress:
         authority: localcoffeeshop.co
         scheme: https
         redirect_code: 301
+    # State pages that no longer exist -> the state's last page. Duplicate and
+    # misfiled shops were removed in 2026-12, so these states need fewer pages.
+    # Keep these ahead of the site rule. A rule hides a real page of the same
+    # name: the build fails if a state grows back into one of these (see
+    # scripts/state-redirects.cjs). Delete the rule here, apply the spec, then
+    # redeploy.
+    - match:
+        path:
+          prefix: /pages/states/georgia-5.html
+      redirect:
+        uri: /pages/states/georgia-4.html
+        redirect_code: 301
+    - match:
+        path:
+          prefix: /pages/states/iowa-4.html
+      redirect:
+        uri: /pages/states/iowa-3.html
+        redirect_code: 301
+    - match:
+        path:
+          prefix: /pages/states/kansas-3.html
+      redirect:
+        uri: /pages/states/kansas-2.html
+        redirect_code: 301
+    - match:
+        path:
+          prefix: /pages/states/louisiana-3.html
+      redirect:
+        uri: /pages/states/louisiana-2.html
+        redirect_code: 301
+    - match:
+        path:
+          prefix: /pages/states/michigan-6.html
+      redirect:
+        uri: /pages/states/michigan-5.html
+        redirect_code: 301
+    - match:
+        path:
+          prefix: /pages/states/new-jersey-6.html
+      redirect:
+        uri: /pages/states/new-jersey-5.html
+        redirect_code: 301
+    - match:
+        path:
+          prefix: /pages/states/new-york-10.html
+      redirect:
+        uri: /pages/states/new-york-9.html
+        redirect_code: 301
+    - match:
+        path:
+          prefix: /pages/states/pennsylvania-10.html
+      redirect:
+        uri: /pages/states/pennsylvania-9.html
+        redirect_code: 301
+    - match:
+        path:
+          prefix: /pages/states/pennsylvania-11.html
+      redirect:
+        uri: /pages/states/pennsylvania-9.html
+        redirect_code: 301
+    - match:
+        path:
+          prefix: /pages/states/south-dakota-2.html
+      redirect:
+        uri: /pages/states/south-dakota.html
+        redirect_code: 301
+    - match:
+        path:
+          prefix: /pages/states/tennessee-4.html
+      redirect:
+        uri: /pages/states/tennessee-3.html
+        redirect_code: 301
+    - match:
+        path:
+          prefix: /pages/states/texas-11.html
+      redirect:
+        uri: /pages/states/texas-10.html
+        redirect_code: 301
+    - match:
+        path:
+          prefix: /pages/states/washington-d-c-2.html
+      redirect:
+        uri: /pages/states/washington-d-c.html
+        redirect_code: 301
+    - match:
+        path:
+          prefix: /pages/states/wisconsin-6.html
+      redirect:
+        uri: /pages/states/wisconsin-5.html
+        redirect_code: 301
+    - match:
+        path:
+          prefix: /pages/states/wyoming-2.html
+      redirect:
+        uri: /pages/states/wyoming.html
+        redirect_code: 301
     - match:
         path:
           prefix: /

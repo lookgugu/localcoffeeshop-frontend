@@ -160,6 +160,11 @@ Production is a DigitalOcean App Platform **static site** defined in
 itself are not picked up by a push; apply them with
 `doctl apps update <app-id> --spec .do/app-spec.yaml` or in the dashboard.
 
+The spec also holds the 301 redirects for state pages that no longer exist
+(a state loses its last page when its shop count falls). If a state grows back
+into a redirected page, the build fails and names the rule to delete; see
+`scripts/state-redirects.cjs`.
+
 Build-time environment variables (`NODE_ENV`, `API_BASE_URL`) are set in the
 spec's `envs`.
 
