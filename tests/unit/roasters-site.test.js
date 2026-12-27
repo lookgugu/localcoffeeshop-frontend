@@ -29,14 +29,11 @@ describe('committed roaster data (data/roasters.json)', () => {
     expect(roasters.validateRoasters(data).errors).toEqual([]);
   });
 
-  it('is the initial New England collection: 15-25 unique roasters, mostly Massachusetts', () => {
+  it('is a New England collection of unique roasters', () => {
     const rows = data.roasters;
     expect(rows.length).toBeGreaterThanOrEqual(15);
-    expect(rows.length).toBeLessThanOrEqual(25);
     expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
     for (const r of rows) expect(NEW_ENGLAND, r.id).toContain(r.state);
-    const ma = rows.filter((r) => r.state === 'MA').length;
-    expect(ma).toBe(Math.max(...NEW_ENGLAND.map((s) => rows.filter((r) => r.state === s).length)));
   });
 
   it('is stored sorted by id, so diffs stay reviewable', () => {
@@ -113,6 +110,48 @@ describe('generated /roasters/ page', () => {
       expect(href.startsWith('/') || href.startsWith('#') || href.startsWith('https://'), href).toBe(true);
     }
     expect(page).not.toMatch(/target="_blank"/);
+  });
+});
+
+describe('state roaster pages', () => {
+  const nhRows = data.roasters.filter((r) => r.state === 'NH');
+  const nh = roasters.renderStateRoastersPage(data, 'NH');
+
+  it('exist only for states with enough checked roasters', () => {
+    const rows = (state, n) => Array.from({ length: n }, () => ({ state }));
+    const min = roasters.MIN_STATE_ROASTERS;
+    expect(roasters.statesWithPages([...rows('VT', min), ...rows('ME', min - 1), ...rows('NH', min + 1)])).toEqual(['NH', 'VT']);
+    expect(roasters.statesWithPages(data.roasters)).toContain('NH');
+  });
+
+  it('list every roaster in the state once, and none from other states', () => {
+    const ids = [...nh.matchAll(/id="roaster-([^"]+)"/g)].map((m) => m[1]);
+    expect(ids.sort()).toEqual(nhRows.map((r) => r.id).sort());
+    for (const r of nhRows) expect(nh).toContain(`href="${r.shopUrl}"`);
+  });
+
+  it('have their own title, canonical and breadcrumb, and are indexable', () => {
+    expect(nh).toContain('<title>New Hampshire Coffee Roasters That Sell Beans Online</title>');
+    expect(nh).toContain('<link rel="canonical" href="https://localcoffeeshop.co/roasters/new-hampshire/">');
+    expect(nh).toContain('<meta name="robots" content="index, follow">');
+    const [crumbs, collection] = JSON.parse(nh.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+    expect(crumbs.itemListElement.map((i) => i.item)).toEqual([
+      'https://localcoffeeshop.co/', 'https://localcoffeeshop.co/roasters/', 'https://localcoffeeshop.co/roasters/new-hampshire/',
+    ]);
+    expect(collection.mainEntity.numberOfItems).toBe(nhRows.length);
+  });
+
+  it('count shipping from the data', () => {
+    const ships = nhRows.filter((r) => r.shipping.status === 'offered').length;
+    expect(nh).toContain(`${ships} of the ${nhRows.length} say they ship.`);
+  });
+
+  it('are linked from /roasters/ and in the sitemap; states below the minimum are not', () => {
+    expect(page).toContain('href="/roasters/new-hampshire/"');
+    expect(page).not.toContain('href="/roasters/rhode-island/"');
+    const locs = sitemapUrls({ statesDir: '/nonexistent' }).map((u) => u.loc);
+    expect(locs).toContain('/roasters/new-hampshire/');
+    expect(locs).not.toContain('/roasters/rhode-island/');
   });
 });
 

@@ -36,9 +36,14 @@ function sitemapUrls({ statesDir: dir = statesDir } = {}) {
 
     // Curated roaster directory, generated from data/roasters.json by
     // scripts/roasters.cjs (which validates it first) on every build.
-    const { loadRoasters, PAGE_PATH } = require('./roasters.cjs');
-    const checked = loadRoasters().roasters.map((r) => r.checkedAt).sort();
+    const { loadRoasters, PAGE_PATH, statePagePath, statesWithPages } = require('./roasters.cjs');
+    const { roasters } = loadRoasters();
+    const checked = roasters.map((r) => r.checkedAt).sort();
     urls.push({ loc: PAGE_PATH, changefreq: 'monthly', priority: '0.7', lastmod: checked[checked.length - 1] });
+    for (const code of statesWithPages(roasters)) {
+        const dates = roasters.filter((r) => r.state === code).map((r) => r.checkedAt).sort();
+        urls.push({ loc: statePagePath(code), changefreq: 'monthly', priority: '0.7', lastmod: dates[dates.length - 1] });
+    }
 
     // One entry per state page. Files are prerendered into public/pages/states/
     // by scripts/prerender-states.cjs; pages marked noindex (states with no

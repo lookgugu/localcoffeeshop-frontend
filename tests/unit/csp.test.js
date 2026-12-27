@@ -120,6 +120,7 @@ describe('Content Security Policy (#14)', () => {
 
   it('the generated roaster directory carries the policy', () => {
     expectPolicy(roasters.renderRoastersPage(roasters.loadRoasters()), 'roasters/index.html');
+    expectPolicy(roasters.renderStateRoastersPage(roasters.loadRoasters(), 'NH'), 'roasters/new-hampshire/index.html');
   });
 
   describe('the policy itself', () => {

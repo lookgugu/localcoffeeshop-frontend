@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Curated roaster directory (#50): validate data/roasters.json and prerender
- * public/roasters/index.html from it.
+ * public/roasters/index.html from it, plus public/roasters/{state}/index.html
+ * for each state with at least MIN_STATE_ROASTERS checked roasters.
  *
  *   node scripts/roasters.cjs           # validate, then write the page (build:roasters)
  *   node scripts/roasters.cjs --check   # validate only (check:roasters, CI)
@@ -21,7 +22,7 @@
  */
 const fs = require('fs');
 const path = require('path');
-const { escapeHtml, loadEnums, renderHead } = require('./prerender-states.cjs');
+const { escapeHtml, loadEnums, renderHead, stateSlug } = require('./prerender-states.cjs');
 const { renderWaitlistSection } = require('./waitlist-markup.cjs');
 
 const ROOT = path.join(__dirname, '..');
@@ -29,6 +30,10 @@ const DATA_PATH = path.join(ROOT, 'data/roasters.json');
 const OUT_FILE = path.join(ROOT, 'public/roasters/index.html');
 const SITE_URL = (process.env.SITE_URL || 'https://localcoffeeshop.co').replace(/\/+$/, '');
 const PAGE_PATH = '/roasters/';
+
+// A state gets its own page only with this many checked roasters; below it, the
+// state stays a filter on /roasters/ (a page with two or three would be thin).
+const MIN_STATE_ROASTERS = 8;
 
 const enums = loadEnums();
 
@@ -301,21 +306,22 @@ function renderRow(row) {
             </li>`;
 }
 
-/** schema.org ItemList of the listed roasters (name, site, locality only). */
-function buildJsonLd(rows, pageUrl) {
+/** schema.org ItemList of the listed roasters (name, site, locality only). `crumb` adds a state page's own breadcrumb. */
+function buildJsonLd(rows, pageUrl, { name = 'Local coffee roasters that sell beans', crumb } = {}) {
     const graph = [
         {
             '@type': 'BreadcrumbList',
             itemListElement: [
                 { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
-                { '@type': 'ListItem', position: 2, name: 'Coffee roasters', item: pageUrl },
+                { '@type': 'ListItem', position: 2, name: 'Coffee roasters', item: `${SITE_URL}${PAGE_PATH}` },
+                ...(crumb ? [{ '@type': 'ListItem', position: 3, name: crumb, item: pageUrl }] : []),
             ],
         },
         {
             '@type': 'CollectionPage',
             '@id': pageUrl,
             url: pageUrl,
-            name: 'Local coffee roasters that sell beans',
+            name,
             isPartOf: { '@type': 'WebSite', name: 'Local Coffee Shops', url: `${SITE_URL}/` },
             mainEntity: {
                 '@type': 'ItemList',
@@ -350,9 +356,9 @@ const NAV_LINKS = [
     ['/pages/contact.html', 'Contact'],
 ];
 
-function renderNav() {
+function renderNav(current = PAGE_PATH) {
     const links = NAV_LINKS.map(([href, label]) =>
-        `<li><a href="${href}"${href === PAGE_PATH ? ' aria-current="page"' : ''}>${label}</a></li>`).join('\n                ');
+        `<li><a href="${href}"${href === current ? ' aria-current="page"' : ''}>${label}</a></li>`).join('\n                ');
     return `<nav class="site-nav" aria-label="Main">
         <div class="container site-nav-inner">
             <a href="/" class="site-nav-logo">localcoffeeshops.co</a>
@@ -363,6 +369,90 @@ function renderNav() {
     </nav>`;
 }
 
+const noun = (n) => `roaster${n === 1 ? '' : 's'}`;
+const listJoin = (parts) => (parts.length > 1
+    ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+    : parts.join(''));
+
+const statePagePath = (code) => `${PAGE_PATH}${stateSlug(enums, code)}/`;
+
+/** State codes with enough checked roasters for their own page, by state name. */
+function statesWithPages(rows) {
+    return [...new Set(rows.map((r) => r.state))]
+        .filter((code) => rows.filter((r) => r.state === code).length >= MIN_STATE_ROASTERS)
+        .sort((a, b) => enums.stateName(a).localeCompare(enums.stateName(b)));
+}
+
+/** One state's page (/roasters/{state}/): the same checked listings, sorted by town, no filter form. */
+function renderStateRoastersPage(data, code) {
+    const rows = sortRows(data.roasters.filter((r) => r.state === code))
+        .sort((a, b) => a.city.localeCompare(b.city, 'en')); // stable, so by name within a town
+    const stateName = enums.stateName(code);
+    const pageUrl = `${SITE_URL}${statePagePath(code)}`;
+    const total = rows.length;
+    const towns = new Set(rows.map((r) => r.city)).size;
+    const named = (kind) => rows.filter((r) => r[kind].status === 'offered');
+    const pickup = named('pickup');
+    const checked = rows.map((r) => r.checkedAt).sort();
+    const [oldest, latest] = [checked[0], checked[total - 1]];
+    const checkedText = oldest === latest
+        ? `on ${formatDate(latest)}`
+        : `between ${formatDate(oldest)} and ${formatDate(latest)}`;
+    const title = `${stateName} Coffee Roasters That Sell Beans Online`;
+    const pickupText = pickup.length
+        ? ` ${pickup.length} ${pickup.length === 1 ? 'offers' : 'offer'} local pickup of online orders: ${escapeHtml(listJoin(pickup.map((r) => `${r.name} (${r.city})`)))}.`
+        : '';
+
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+${renderHead({
+        title,
+        description: `${total} ${stateName} coffee roasters that sell beans on their own websites, in ${towns} towns. ${named('shipping').length} say they ship. Each one has a source and a check date.`,
+        canonical: pageUrl,
+        noindex: false,
+    })}
+
+    <!-- Same consent-first order as /roasters/; no inline scripts. -->
+    <script src="/geo-consent-default.js"></script>
+    <script src="/url-privacy.js"></script>
+    <script src="/analytics-init.js"></script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-YVSXN7PM48"></script>
+    <script defer src="/consent-banner.js"></script>
+    <script defer src="/analytics-events.js"></script>
+    <script type="application/ld+json">${buildJsonLd(rows, pageUrl, { name: title, crumb: stateName })}</script>
+</head>
+<body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    ${renderNav(null)}
+
+    <main id="main-content" class="container roasters-page">
+        <h1>${escapeHtml(stateName)} coffee roasters that sell beans online</h1>
+        <p class="roasters-intro">${total} coffee ${noun(total)} in ${towns} ${escapeHtml(stateName)} towns that sell packaged beans on their own websites. ${named('shipping').length} of the ${total} say they ship.${pickupText}</p>
+        <p class="coverage-notice" role="note">This list is not exhaustive. Shipping and pickup are shown only where the roaster's own site says so; "Not confirmed" means we couldn't confirm it, not that it isn't offered. Check the roaster's site before ordering.</p>
+
+        <section aria-labelledby="roasterListHeading">
+            <h2 id="roasterListHeading">${total} ${noun(total)}, by town</h2>
+            <ul class="roaster-list">
+${rows.map(renderRow).join('\n')}
+            </ul>
+        </section>
+
+        <section class="roaster-methodology" aria-labelledby="methodologyHeading">
+            <h2 id="methodologyHeading">How this list is made</h2>
+            <ul>
+                <li>We checked every roaster against its own official website ${escapeHtml(checkedText)}: where it is based, and a page on that site that sells packaged coffee beans. Open "Sources" on a listing to see the pages we used.</li>
+                <li>We don't list prices, ratings or opening hours, which change often. We don't sell coffee or take orders; the links go straight to each roaster.</li>
+                <li>Know a ${escapeHtml(stateName)} roaster we should check, or spot a mistake? <a href="/pages/contact.html">Let us know</a>.</li>
+            </ul>
+            <p><a href="${PAGE_PATH}">See all the roasters we've checked</a>, or <a href="/pages/states/${stateSlug(enums, code)}.html">browse coffee shops in ${escapeHtml(stateName)}</a>.</p>
+        </section>
+    </main>
+</body>
+</html>
+`;
+}
+
 /** The whole /roasters/ page for a validated dataset. */
 function renderRoastersPage(data) {
     const rows = sortRows(data.roasters);
@@ -371,14 +461,16 @@ function renderRoastersPage(data) {
         .sort((a, b) => enums.stateName(a).localeCompare(enums.stateName(b)));
     const stateCount = (code) => rows.filter((r) => r.state === code).length;
     const stateNames = states.map((s) => enums.stateName(s));
-    const stateList = stateNames.length > 1
-        ? `${stateNames.slice(0, -1).join(', ')} and ${stateNames[stateNames.length - 1]}`
-        : stateNames.join('');
+    const stateList = listJoin(stateNames);
+    const statePages = statesWithPages(rows);
+    const stateLinks = statePages.length
+        ? `
+        <p class="roasters-intro">By state: ${statePages.map((code) => `<a href="${statePagePath(code)}">${escapeHtml(enums.stateName(code))} coffee roasters</a> (${stateCount(code)})`).join(', ')}.</p>`
+        : '';
     const options = states.map((code) =>
         `<option value="${escapeHtml(code)}">${escapeHtml(enums.stateName(code))} (${stateCount(code)})</option>`).join('\n                        ');
     const latest = rows.map((r) => r.checkedAt).sort().pop();
     const total = rows.length;
-    const noun = (n) => `roaster${n === 1 ? '' : 's'}`;
     // Name the region while every roaster is in New England: the page shows
     // up for national "coffee beans near me" searches it can't answer, and
     // "New England" matches what it actually covers. Falls back when the
@@ -421,7 +513,7 @@ ${renderHead({
 
     <main id="main-content" class="container roasters-page">
         <h1>${escapeHtml(h1)}</h1>
-        <p class="roasters-intro">Coffee roasters whose own websites sell packaged coffee beans. This is a first, curated collection from ${escapeHtml(stateList)}, part of a nationwide coffee directory. <a href="#waitlist-roasters">Want a monthly box from roasters like these? Join the interest list</a>.</p>
+        <p class="roasters-intro">Coffee roasters whose own websites sell packaged coffee beans. This is a first, curated collection from ${escapeHtml(stateList)}, part of a nationwide coffee directory. <a href="#waitlist-roasters">Want a monthly box from roasters like these? Join the interest list</a>.</p>${stateLinks}
         <p class="coverage-notice" role="note">This list is not exhaustive: it currently covers ${total} ${noun(total)} in ${escapeHtml(stateList)} and will grow. Shipping and pickup are shown only where the roaster's own site says so; "Not confirmed" means we couldn't confirm it, not that it isn't offered. Check the roaster's site before ordering.</p>
 
         <form class="roaster-filters" id="roasterFilters" role="search" aria-label="Filter roasters" hidden>
@@ -476,7 +568,7 @@ function loadRoasters(file = DATA_PATH) {
 }
 
 /**
- * Validate, then (unless checkOnly) write the page. Throws on invalid data so
+ * Validate, then (unless checkOnly) write the pages. Throws on invalid data so
  * the build fails instead of publishing it.
  */
 function main({ checkOnly = false, dataPath = DATA_PATH, outFile = OUT_FILE, log = console, today } = {}) {
@@ -491,9 +583,14 @@ function main({ checkOnly = false, dataPath = DATA_PATH, outFile = OUT_FILE, log
     if (!checkOnly) {
         fs.mkdirSync(path.dirname(outFile), { recursive: true });
         fs.writeFileSync(outFile, renderRoastersPage(data));
+        for (const code of statesWithPages(rows)) {
+            const dir = path.join(path.dirname(outFile), stateSlug(enums, code));
+            fs.mkdirSync(dir, { recursive: true });
+            fs.writeFileSync(path.join(dir, 'index.html'), renderStateRoastersPage(data, code));
+        }
     }
     log.log(`✅ ${summary.total} roasters valid (${states}; shipping confirmed ${summary.shippingOffered}, pickup confirmed ${summary.pickupOffered}, ${summary.sources} sources)`
-        + (checkOnly ? '' : ` -> ${path.relative(process.cwd(), outFile)}`));
+        + (checkOnly ? '' : ` -> ${path.relative(process.cwd(), outFile)} + ${statesWithPages(rows).length} state page(s)`));
     return summary;
 }
 
@@ -501,6 +598,7 @@ module.exports = {
     DATA_PATH,
     OUT_FILE,
     PAGE_PATH,
+    MIN_STATE_ROASTERS,
     formatDate,
     searchText,
     sourceLabel,
@@ -510,6 +608,9 @@ module.exports = {
     summarize,
     loadRoasters,
     renderRoastersPage,
+    renderStateRoastersPage,
+    statePagePath,
+    statesWithPages,
     main,
 };
 
