@@ -47,6 +47,8 @@ function servedByDeploy(urlPath) {
 
   // build:roasters generates the roaster directory from data/roasters.json
   if (clean === '/roasters/' || clean === '/roasters') return true;
+  const { roasters } = roastersPage.loadRoasters();
+  if (roastersPage.statesWithPages(roasters).some((code) => clean === roastersPage.statePagePath(code))) return true;
 
   // build:states prerenders the state pages
   if (clean === '/pages/states/' || clean === '/pages/states') return true;
@@ -150,12 +152,14 @@ describe('internal links', () => {
     expect([...new Set(broken)]).toEqual([]);
   });
 
-  it('links on the generated roaster page resolve too', () => {
-    const page = roastersPage.renderRoastersPage(roastersPage.loadRoasters());
-    const broken = [...page.matchAll(/\b(?:href|src)="([^"]+)"/g)]
+  it.each([
+    ['/roasters/', (data) => roastersPage.renderRoastersPage(data)],
+    ['/roasters/new-hampshire/', (data) => roastersPage.renderStateRoastersPage(data, 'NH')],
+  ])('links on the generated %s page resolve too', (pagePath, render) => {
+    const broken = [...render(roastersPage.loadRoasters()).matchAll(/\b(?:href|src)="([^"]+)"/g)]
       .map(([, url]) => url)
       .filter((url) => !isExternal(url))
-      .filter((url) => !servedByDeploy(new URL(url, 'https://site.invalid/roasters/').pathname));
+      .filter((url) => !servedByDeploy(new URL(url, `https://site.invalid${pagePath}`).pathname));
     expect(broken).toEqual([]);
   });
 

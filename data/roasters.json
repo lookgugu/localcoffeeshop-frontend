@@ -56,6 +56,31 @@
       }
     },
     {
+      "id": "blue-harbor-coffee",
+      "name": "Blue Harbor Coffee",
+      "city": "Hampton",
+      "state": "NH",
+      "website": "https://blueharborcoffee.com/",
+      "shopUrl": "https://blueharborcoffee.com/shop-coffee/ols/categories/beans",
+      "checkedAt": "2026-12-27",
+      "sources": [
+        {
+          "url": "https://blueharborcoffee.com/",
+          "evidence": "Homepage: \"roast to order online through our shop\"; address \"446 Lafayette Rd, Hampton, NH 03842\""
+        },
+        {
+          "url": "https://blueharborcoffee.com/shop-coffee/ols/categories/beans",
+          "evidence": "Online shop's Beans category, titled \"Fresh Roasted Coffee Beans\""
+        }
+      ],
+      "shipping": {
+        "status": "unknown"
+      },
+      "pickup": {
+        "status": "unknown"
+      }
+    },
+    {
       "id": "bolt-coffee",
       "name": "Bolt Coffee Co.",
       "city": "Providence",
@@ -200,6 +225,31 @@
       }
     },
     {
+      "id": "farmhouse-roasters",
+      "name": "Farmhouse Roasters",
+      "city": "Salem",
+      "state": "NH",
+      "website": "https://www.farmhouseroasters.com/",
+      "shopUrl": "https://www.farmhouseroasters.com/coffee",
+      "checkedAt": "2026-12-27",
+      "sources": [
+        {
+          "url": "https://www.farmhouseroasters.com/",
+          "evidence": "Homepage: \"roast them in small batches\"; footer address \"163 Main St. Salem, NH\""
+        },
+        {
+          "url": "https://www.farmhouseroasters.com/coffee/p/farmhouse-blend",
+          "evidence": "Product page: \"1 lb.\", with \"Whole Bean\" as a grind option"
+        }
+      ],
+      "shipping": {
+        "status": "unknown"
+      },
+      "pickup": {
+        "status": "unknown"
+      }
+    },
+    {
       "id": "fazenda-coffee-roasters",
       "name": "Fazenda Coffee Roasters",
       "city": "Dedham",
@@ -258,6 +308,33 @@
       }
     },
     {
+      "id": "frontside-coffee-roasters",
+      "name": "Frontside Coffee Roasters",
+      "city": "North Conway",
+      "state": "NH",
+      "website": "https://frontsidecoffee.com/",
+      "shopUrl": "https://frontsidecoffee.com/collections/all",
+      "checkedAt": "2026-12-27",
+      "sources": [
+        {
+          "url": "https://frontsidecoffee.com/",
+          "evidence": "Homepage: \"Craft Coffee Roasting in North Conway, NH\""
+        },
+        {
+          "url": "https://frontsidecoffee.com/products/frontside-blend",
+          "evidence": "Product page: Frontside Blend in 12oz and 5lb sizes"
+        }
+      ],
+      "shipping": {
+        "status": "offered",
+        "sourceUrl": "https://frontsidecoffee.com/policies/shipping-policy",
+        "evidence": "Most residential orders are shipped via the USPS."
+      },
+      "pickup": {
+        "status": "unknown"
+      }
+    },
+    {
       "id": "george-howell-coffee",
       "name": "George Howell Coffee",
       "city": "Acton",
@@ -282,6 +359,91 @@
       },
       "pickup": {
         "status": "unknown"
+      }
+    },
+    {
+      "id": "hometown-coffee-roasters",
+      "name": "Hometown Coffee Roasters",
+      "city": "Manchester",
+      "state": "NH",
+      "website": "https://hometownroasters.com/",
+      "shopUrl": "https://hometownroasters.com/collections/coffee",
+      "checkedAt": "2026-12-27",
+      "sources": [
+        {
+          "url": "https://hometownroasters.com/",
+          "evidence": "Footer: \"Hometown Coffee Roasters 80 Old Granite Street Manchester, NH\""
+        },
+        {
+          "url": "https://hometownroasters.com/products/hometown-blend",
+          "evidence": "Product page: 12oz and 5lb sizes, with \"Whole Bean\" as a grind option"
+        }
+      ],
+      "shipping": {
+        "status": "offered",
+        "sourceUrl": "https://hometownroasters.com/collections/subscriptions",
+        "evidence": "With a coffee subscription ... you receive regular deliveries straight to your door."
+      },
+      "pickup": {
+        "status": "offered",
+        "sourceUrl": "https://hometownroasters.com/",
+        "evidence": "Free Pickup at Manchester Café."
+      }
+    },
+    {
+      "id": "king-david-coffee-roasters",
+      "name": "King David Coffee Roasters",
+      "city": "Nashua",
+      "state": "NH",
+      "website": "https://www.kingdavidcoffee.com/",
+      "shopUrl": "https://www.kingdavidcoffee.com/store",
+      "checkedAt": "2026-12-27",
+      "sources": [
+        {
+          "url": "https://www.kingdavidcoffee.com/about",
+          "evidence": "About page: \"located in historic Nashua, New Hampshire\"; \"We genuinely hand roast our coffee\""
+        },
+        {
+          "url": "https://www.kingdavidcoffee.com/store",
+          "evidence": "Online store listing 16 oz. coffees"
+        }
+      ],
+      "shipping": {
+        "status": "offered",
+        "sourceUrl": "https://www.kingdavidcoffee.com/store/New-Customer-p358130016",
+        "evidence": "Normally, we ship free when purchasing four bags or more."
+      },
+      "pickup": {
+        "status": "unknown"
+      }
+    },
+    {
+      "id": "la-mulita-coffee",
+      "name": "La Mulita Coffee",
+      "city": "Rye",
+      "state": "NH",
+      "website": "https://lamulitacoffee.com/",
+      "shopUrl": "https://lamulitacoffee.com/collections/frontpage",
+      "checkedAt": "2026-12-27",
+      "sources": [
+        {
+          "url": "https://lamulitacoffee.com/",
+          "evidence": "Homepage: \"visit our coffee bar and roastery\"; address \"15 Sagamore Rd Rye, NH 03870\""
+        },
+        {
+          "url": "https://lamulitacoffee.com/products/narino",
+          "evidence": "Product page: Nariño coffee, with \"Whole Bean\" as a grind preference"
+        }
+      ],
+      "shipping": {
+        "status": "offered",
+        "sourceUrl": "https://lamulitacoffee.com/policies/shipping-policy",
+        "evidence": "All orders are processed within 1-2 business days."
+      },
+      "pickup": {
+        "status": "offered",
+        "sourceUrl": "https://lamulitacoffee.com/products/narino",
+        "evidence": "Pickup available at La Mulita Coffee Roastery"
       }
     },
     {
@@ -314,6 +476,33 @@
       }
     },
     {
+      "id": "lucas-roasting-company",
+      "name": "Lucas Roasting Company",
+      "city": "Wolfeboro",
+      "state": "NH",
+      "website": "https://www.lucasroasting.com/",
+      "shopUrl": "https://www.lucasroasting.com/product-category/coffee/",
+      "checkedAt": "2026-12-27",
+      "sources": [
+        {
+          "url": "https://www.lucasroasting.com/about-us/",
+          "evidence": "About page: \"Our new commercial coffee roasting facility in Wolfeboro\""
+        },
+        {
+          "url": "https://www.lucasroasting.com/product/house-blend-coffee/",
+          "evidence": "Product page: 8oz to 5lb sizes, with \"Whole Bean\" as a grind option"
+        }
+      ],
+      "shipping": {
+        "status": "offered",
+        "sourceUrl": "https://www.lucasroasting.com/about-us/",
+        "evidence": "All coffee is shipped within 1-2 days of roasting."
+      },
+      "pickup": {
+        "status": "unknown"
+      }
+    },
+    {
       "id": "new-harvest-coffee-roasters",
       "name": "New Harvest Coffee Roasters",
       "city": "Providence",
@@ -340,6 +529,87 @@
         "status": "offered",
         "sourceUrl": "https://newharvestcoffee.com/pages/visit-us",
         "evidence": "Ordering beans for pickup? This is also where you can pick them up"
+      }
+    },
+    {
+      "id": "parker-and-sons-coffee",
+      "name": "Parker and Sons Coffee Roasting",
+      "city": "Milford",
+      "state": "NH",
+      "website": "https://parkerandsonscoffee.com/",
+      "shopUrl": "https://parkerandsonscoffee.com/collections/all",
+      "checkedAt": "2026-12-27",
+      "sources": [
+        {
+          "url": "https://parkerandsonscoffee.com/pages/about-us",
+          "evidence": "About page: \"acquired by Trombly Gardens of Milford, NH\"; \"Bringing the roastery into the farm\""
+        },
+        {
+          "url": "https://parkerandsonscoffee.com/products/whole-bean-coffee",
+          "evidence": "Product page: 10 ounces, with \"Whole Bean\" as a grind size"
+        }
+      ],
+      "shipping": {
+        "status": "offered",
+        "sourceUrl": "https://parkerandsonscoffee.com/products/whole-bean-coffee",
+        "evidence": "Free Shipping : On all orders over $50"
+      },
+      "pickup": {
+        "status": "unknown"
+      }
+    },
+    {
+      "id": "port-city-coffee-roasters",
+      "name": "Port City Coffee Roasters",
+      "city": "Portsmouth",
+      "state": "NH",
+      "website": "https://www.portcitycoffee.com/",
+      "shopUrl": "https://www.portcitycoffee.com/coffee",
+      "checkedAt": "2026-12-27",
+      "sources": [
+        {
+          "url": "https://www.portcitycoffee.com/about",
+          "evidence": "About page: \"aroma of roasting coffee that wafts down Islington Street from our little café\"; Portsmouth address"
+        },
+        {
+          "url": "https://www.portcitycoffee.com/coffee",
+          "evidence": "Online store page \"Coffee by the Pound\""
+        }
+      ],
+      "shipping": {
+        "status": "offered",
+        "sourceUrl": "https://www.portcitycoffee.com/coffee-club",
+        "evidence": "Coffee Club delivers fresh roasted coffee on a regular basis straight to your door."
+      },
+      "pickup": {
+        "status": "unknown"
+      }
+    },
+    {
+      "id": "prime-roast-coffee",
+      "name": "Prime Roast Coffee Company",
+      "city": "Keene",
+      "state": "NH",
+      "website": "https://primeroastcoffee.com/",
+      "shopUrl": "https://primeroastcoffee.com/our-coffees/",
+      "checkedAt": "2026-12-27",
+      "sources": [
+        {
+          "url": "https://primeroastcoffee.com/",
+          "evidence": "Footer: \"Our Roasting Facility 660 Marlboro Road Keene, NH 03431\""
+        },
+        {
+          "url": "https://primeroastcoffee.com/product/colombian-coffee/",
+          "evidence": "Product page: 14 oz., with \"Whole Bean\" as a grind option"
+        }
+      ],
+      "shipping": {
+        "status": "offered",
+        "sourceUrl": "https://primeroastcoffee.com/shipping/",
+        "evidence": "We ship coffee throughout the United States."
+      },
+      "pickup": {
+        "status": "unknown"
       }
     },
     {
@@ -456,6 +726,65 @@
         "status": "offered",
         "sourceUrl": "https://www.tandemcoffee.com/policies/shipping-policy",
         "evidence": "Orders designated \"Local Pickup\" will be available on the day after they are roasted at our cafe"
+      }
+    },
+    {
+      "id": "terra-nova-coffee-roasters",
+      "name": "Terra Nova Organic Coffee Roasters",
+      "city": "Keene",
+      "state": "NH",
+      "website": "https://terranovacoffee.net/",
+      "shopUrl": "https://terranovacoffee.net/collections/organic-coffee",
+      "checkedAt": "2026-12-27",
+      "sources": [
+        {
+          "url": "https://terranovacoffee.net/pages/about-terra-nova-organic-coffee-roasters",
+          "evidence": "About page: \"at our roastery in Keene, NH\""
+        },
+        {
+          "url": "https://terranovacoffee.net/collections/organic-coffee",
+          "evidence": "Collection of 1 lb. bags, \"small-batch roasted in Keene, New Hampshire\""
+        }
+      ],
+      "shipping": {
+        "status": "offered",
+        "sourceUrl": "https://terranovacoffee.net/pages/shipping",
+        "evidence": "We ship your fresh coffee directly from our roastery in Keene, New Hampshire."
+      },
+      "pickup": {
+        "status": "offered",
+        "sourceUrl": "https://terranovacoffee.net/pages/shipping",
+        "evidence": "... filled and shipped the following Monday (excluding holidays). This includes pickup orders."
+      }
+    },
+    {
+      "id": "union-coffee-co",
+      "name": "Union Coffee Co.",
+      "city": "Milford",
+      "state": "NH",
+      "website": "https://www.unioncoffee.co/",
+      "shopUrl": "https://unioncoffeeco.myshopify.com/collections/beans-blends-1",
+      "officialStore": {
+        "host": "unioncoffeeco.myshopify.com",
+        "linkedFrom": "https://www.unioncoffee.co/",
+        "evidence": "The official site's Shop > Buy Coffee links open this store"
+      },
+      "checkedAt": "2026-12-27",
+      "sources": [
+        {
+          "url": "https://www.unioncoffee.co/",
+          "evidence": "Homepage: \"roasted weekly in-house\"; footer address \"42 South Street Milford, New Hampshire 03055\""
+        },
+        {
+          "url": "https://unioncoffeeco.myshopify.com/collections/beans-blends-1",
+          "evidence": "Coffee collection with light, medium, dark and decaf roasts"
+        }
+      ],
+      "shipping": {
+        "status": "unknown"
+      },
+      "pickup": {
+        "status": "unknown"
       }
     },
     {

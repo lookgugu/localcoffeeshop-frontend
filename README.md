@@ -147,6 +147,8 @@ validates it and generates `public/roasters/index.html` (not committed);
 rejects unsafe or non-official URLs, duplicates, missing sources/check dates,
 unexpected fields, and shipping/pickup marked "offered" without a quote from
 the roaster's own site (otherwise use `{ "status": "unknown" }`).
+A state with at least 8 checked roasters (`MIN_STATE_ROASTERS`) also gets its own
+page, `/roasters/{state}/`, sorted by town; below that it stays a filter.
 `npm run qa:roasters` is a local Playwright check of the page (port 8188,
 all external requests blocked).
 

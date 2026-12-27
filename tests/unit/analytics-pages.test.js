@@ -49,6 +49,7 @@ const tags = (html) => [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/
 const pages = [
   ...sourcePages(),
   ['roasters/index.html (generated)', roasters.renderRoastersPage(roasters.loadRoasters())],
+  ['roasters/new-hampshire/index.html (generated)', roasters.renderStateRoastersPage(roasters.loadRoasters(), 'NH')],
   ['pages/states/*.html (prerendered)', prerender.renderStatePages(prerender.loadEnums(), { code: 'CA', shops: [] })[0].html],
   ['pages/states/index.html (prerendered)', prerender.renderIndexPage(prerender.loadEnums(), [{ code: 'CA', shops: [] }])],
 ];
