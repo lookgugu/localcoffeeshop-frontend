@@ -355,7 +355,7 @@ function renderNav() {
         `<li><a href="${href}"${href === PAGE_PATH ? ' aria-current="page"' : ''}>${label}</a></li>`).join('\n                ');
     return `<nav class="site-nav" aria-label="Main">
         <div class="container site-nav-inner">
-            <a href="/" class="site-nav-logo">localcoffeeshops.co</a>
+            <a href="/" class="site-nav-logo">Local Coffee Shops</a>
             <ul class="site-nav-links">
                 ${links}
             </ul>
